@@ -4,11 +4,11 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 --
 
-with Ada.Containers.Hash_Tables.Generic_Formal_Operations;
+with SPARK.Containers.Hash_Tables.Generic_Formal_Operations;
 
-with Ada.Containers.Hash_Tables.Generic_Formal_Keys;
+with SPARK.Containers.Hash_Tables.Generic_Formal_Keys;
 
-with Ada.Containers.Prime_Numbers; use Ada.Containers.Prime_Numbers;
+with SPARK.Containers.Prime_Numbers; use SPARK.Containers.Prime_Numbers;
 
 with System; use type System.Address;
 
