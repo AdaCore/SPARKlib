@@ -27,6 +27,8 @@
 -- This unit was originally developed by Matthew J Heaney.                  --
 ------------------------------------------------------------------------------
 
+pragma Ada_2022;
+
 with System; use type System.Address;
 
 package body SPARK.Containers.Hash_Tables.Generic_Formal_Operations is

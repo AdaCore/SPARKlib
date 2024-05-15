@@ -30,6 +30,8 @@
 --  Hash_Table_Type is used to implement hashed containers. This package
 --  declares hash-table operations that depend on keys.
 
+with SPARK.Containers.Types; use SPARK.Containers.Types;
+
 generic
    with package HT_Types is
      new Generic_Formal_Hash_Table_Types (<>);

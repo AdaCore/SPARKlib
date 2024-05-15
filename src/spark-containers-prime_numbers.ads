@@ -34,6 +34,8 @@
 
 pragma Ada_2022;
 
+with SPARK.Containers.Types; use SPARK.Containers.Types;
+
 package SPARK.Containers.Prime_Numbers is
    pragma Pure;
 
