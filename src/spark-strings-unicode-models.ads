@@ -10,7 +10,7 @@ with SPARK.Big_Integers; use SPARK.Big_Integers;
 with SPARK.Containers.Functional.Infinite_Sequences;
 
 package SPARK.Strings.Unicode.Models
-  with SPARK_Mode, Always_Terminates
+  with SPARK_Mode, Ghost => SPARKlib_Logic, Always_Terminates
 is
 
    package Scalar_Sequences is new
