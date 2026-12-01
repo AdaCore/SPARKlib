@@ -3,6 +3,7 @@ with SPARK.Conversions.Access_Conversions;
 with SPARK.Lemmas.Float_Arithmetic;
 with SPARK.Lemmas.Integer_Arithmetic;
 with SPARK.Lemmas.Mod32_Arithmetic;
+with SPARK.Strings.Unicode.UTF_8;
 with Containers_Inst; use Containers_Inst;
 with Pointers_Inst;
 
