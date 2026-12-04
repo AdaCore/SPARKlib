@@ -689,25 +689,38 @@ procedure Test with SPARK_Mode is
       Assert (Element (T2, Child (T2, Root (T2), 3)) = 3, "Wrong value for node 3 after assign");
    end Test_Assign;
 
+   procedure Check_Deep_Copy (Source : in out Tree; Parent : Cursor)
+   with
+     Global => null,
+     Pre    =>
+       Source.Capacity >= 6
+       and then Node_Count (Source) = 4
+       and then Has_Element (Source, Root (Source))
+       and then Has_Element (Source, Parent)
+       and then Parent = Child (Source, Root (Source), 1)
+       and then not Has_Child (Source, Parent, 1)
+       and then not Has_Child (Source, Parent, 2)
+   is
+      Target : Tree := Copy (Source);
+   begin
+      pragma Assert (Node_Count (Target) = 4, "Wrong shallow copy size");
+      Insert_Child (Source, 11, Parent, 1);
+      Insert_Child (Source, 12, Parent, 2);
+      Target := Copy (Source);
+      pragma Assert
+        (Node_Count (Target) = 6 and then Target = Source,
+         "Copy tree with grandchildren");
+
+      Replace_Element (Source, 99, Child (Source, Parent, 1));
+      pragma Assert
+        (Element (Target, Child (Target, Child (Target, Root (Target), 1), 1))
+           = 11,
+         "Copy preserves grandchildren independently");
+   end Check_Deep_Copy;
+
    procedure Test_Copy with Pre => True is
       T1 : Tree (100);
       T2 : Tree (100);
-
-      procedure Test_Deep_Copy with Pre => True is
-         C : constant Cursor := Child (T1, Root (T1), 1);
-      begin
-         Insert_Child (T1, 11, C, 1);
-         Insert_Child (T1, 12, C, 2);
-         T2 := Copy (T1);
-         Assert (Node_Count (T2) = 6 and then T2 = T1,
-                 "Copy tree with grandchildren");
-
-         Replace_Element (T1, 99, Child (T1, C, 1));
-         Assert
-           (Element (T2, Child (T2, Child (T2, Root (T2), 1), 1)) = 11,
-            "Copy preserves grandchildren independently");
-      end Test_Deep_Copy;
-
    begin
       Insert_Root (T1, 10);
       Insert_Child (T1, 1, Root (T1), 1);
@@ -720,7 +733,8 @@ procedure Test with SPARK_Mode is
       Assert (Element (T2, Child (T2, Root (T2), 1)) = 1, "Wrong value for node 1 after copy");
       Assert (Element (T2, Child (T2, Root (T2), 2)) = 2, "Wrong value for node 2 after copy");
       Assert (Element (T2, Child (T2, Root (T2), 3)) = 3, "Wrong value for node 3 after copy");
-      Test_Deep_Copy;
+
+      Check_Deep_Copy (T1, Child (T1, Root (T1), 1));
    end Test_Copy;
 
 begin
