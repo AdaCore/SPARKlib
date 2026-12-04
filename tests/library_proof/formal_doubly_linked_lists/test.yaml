@@ -8,3 +8,5 @@ session_opt:
   switches: ["--prover=cvc5,z3,altergo"]
 body_mode: true
 config_dir: config
+# Let replay use the recorded provers without reducing Why3 parallelism.
+provers: []
