@@ -117,20 +117,17 @@ is
      --
      --  A (Target) := A (Source);
 
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies => (A (Source), A (Target)),
+     Pre      =>
        (Static =>
           Source in A'Range
           and then Target in A'Range
           and then (Source = Target or else Is_Reclaimed (A (Target)))),
-     Post   =>
+     Post     =>
        (Static =>
           Logical_Eq (A (Target), Copy (A (Source))'Old)
-          and then (if Source /= Target then Is_Poisoned (A (Source)))
-          and then
-            (for all I in A'Range =>
-               (if I not in Target | Source
-                then Logical_Eq (A (I), Copy (A)'Old (I)))));
+          and then (if Source /= Target then Is_Poisoned (A (Source))));
 
    procedure Relocate
      (A            : in out View_Array;

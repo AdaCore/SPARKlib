@@ -3,7 +3,7 @@
 "https://www.why3.org/why3session.dtd">
 <why3session shape_version="6">
   <prover id="1" name="CVC5" version="0.0.7-gnatprove" timelimit="0" steplimit="7367" memlimit="0" />
-  <prover id="2" name="Z3" version="4.5.1-gnatprove" timelimit="0" steplimit="346081" memlimit="0" />
+  <prover id="2" name="Z3" version="4.5.1-gnatprove" timelimit="0" steplimit="101184" memlimit="0" />
   <prover id="3" name="Trivial" version="1.0" alternative="trivial" timelimit="1" steplimit="1" memlimit="1000" />
   <file format="gnat-json" proved="true">
     <path name=".." />
@@ -515,8 +515,8 @@
             </proof>
           </goal>
           <goal name="def'vc.100" proved="true">
-            <proof prover="1" steplimit="18138">
-              <result status="valid" steps="16489" />
+            <proof prover="2">
+              <result status="valid" steps="91985" />
             </proof>
           </goal>
           <goal name="def'vc.101" proved="true">
@@ -780,8 +780,8 @@
             </proof>
           </goal>
           <goal name="def'vc.153" proved="true">
-            <proof prover="2">
-              <result status="valid" steps="314619" />
+            <proof prover="1" steplimit="71616">
+              <result status="valid" steps="65105" />
             </proof>
           </goal>
           <goal name="def'vc.154" proved="true">
@@ -815,8 +815,8 @@
             </proof>
           </goal>
           <goal name="def'vc.160" proved="true">
-            <proof prover="2" steplimit="1056775">
-              <result status="valid" steps="960704" />
+            <proof prover="1" steplimit="79316">
+              <result status="valid" steps="72105" />
             </proof>
           </goal>
           <goal name="def'vc.161" proved="true">
