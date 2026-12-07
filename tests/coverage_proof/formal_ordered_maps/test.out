@@ -19,11 +19,12 @@ test.adb:452:15: medium: precondition might fail [provers reached step limit bef
 test.adb:468:07: medium: precondition might fail [provers reached step limit before completing the proof]
 test.adb:468:15: medium: precondition might fail [possible fix: call at line 464 should mention Container (for argument X) in a postcondition] [provers reached step limit before completing the proof]
 test.adb:469:07: medium: precondition might fail [provers reached step limit before completing the proof]
+test.adb:469:15: medium: precondition might fail [possible fix: call at line 464 should mention Container (for argument X) in a postcondition] [provers reached step limit before completing the proof]
 test.adb:485:07: medium: precondition might fail [provers reached step limit before completing the proof]
 test.adb:486:07: medium: precondition might fail [provers reached step limit before completing the proof]
+test.adb:494:07: medium: precondition might fail [provers reached step limit before completing the proof]
 test.adb:508:07: medium: precondition might fail [provers reached step limit before completing the proof]
-test.adb:537:07: medium: precondition might fail [provers reached step limit before completing the proof]
-test.adb:551:07: medium: precondition might fail [provers reached step limit before completing the proof]
+test.adb:544:07: medium: precondition might fail [provers reached step limit before completing the proof]
 test.adb:596:07: medium: precondition might fail [provers reached step limit before completing the proof]
 test.adb:619:07: medium: precondition might fail [provers reached step limit before completing the proof]
 test.adb:620:07: medium: precondition might fail [provers reached step limit before completing the proof]
@@ -335,7 +336,7 @@ in unit test, 148 subprograms and packages out of 317 analyzed
   Test.Test_Eq at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and not proved
   Test.Test_Exclude at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and not proved
   Test.Test_Find at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
-  Test.Test_First at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
+  Test.Test_First at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and not proved
   Test.Test_First_Element at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and not proved
   Test.Test_First_Key at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
   Test.Test_Floor at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and not proved
@@ -346,9 +347,9 @@ in unit test, 148 subprograms and packages out of 317 analyzed
   Test.Test_Is_Empty at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
   Test.Test_Iteration at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and not proved
   Test.Test_Key at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
-  Test.Test_Last at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and not proved
-  Test.Test_Last_Element at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and not proved
-  Test.Test_Last_Key at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
+  Test.Test_Last at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
+  Test.Test_Last_Element at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
+  Test.Test_Last_Key at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and not proved
   Test.Test_Length at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
   Test.Test_Move at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
   Test.Test_Next at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
