@@ -33,6 +33,7 @@ known_yaml_keys = {
     "level",
     "manifest",
     "project",
+    "provers",
     "config_dir",
     "replay",
     "session_opt",
@@ -116,8 +117,10 @@ class ProofTestDriver(SparklibDriverMixin, DiffTestDriver):
 
         manifest = config.get("manifest")
         if manifest is not None:
-            if "level" in config or "steps" in config:
-                raise ValueError("manifest cannot be combined with level or steps")
+            if {"level", "steps", "provers"} & config.keys():
+                raise ValueError(
+                    "manifest cannot be combined with level, steps or provers"
+                )
             manifest = os.path.abspath(self.working_dir(manifest))
             cmd += [f"--proof-manifest-dir={manifest}"]
         else:
@@ -127,7 +130,9 @@ class ProofTestDriver(SparklibDriverMixin, DiffTestDriver):
                 cmd += [f"--steps={steps}", f"--timeout={default_vc_timeout}"]
             else:
                 cmd += [f"--level={level}"]
-            cmd += ["--prover=" + ",".join(default_provers)]
+            provers = config.get("provers", default_provers)
+            if provers:
+                cmd += ["--prover=" + ",".join(provers)]
 
         cmd += config.get("switches", [])
         return cmd

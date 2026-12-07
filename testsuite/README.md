@@ -99,6 +99,7 @@ jobs: 4                # cores for gnatprove, and slots taken in the run
 body_mode: false       # use normal library visibility (default: true)
 config_dir: config # hide the higher-order reachability body
 level: 2               # or "steps:", which defaults to 200
+provers: []             # omit --prover to use the provers recorded in replay
 manifest: proof/manifest # use manifest proof settings instead of level/steps
 replay: session        # replay the recorded sessions in proof/sessions
 session_opt:           # options for regenerating sessions only
@@ -117,8 +118,9 @@ so that `-j16` means sixteen cores rather than sixteen tests.
 
 For a test with `manifest`, the driver passes the directory relative to the
 test working directory and leaves prover, steps, and VC timeout settings to
-GNATprove and the manifest. It cannot be combined with `level` or `steps`;
-command-line options supplied through `switches` can override the manifest.
+GNATprove and the manifest. It cannot be combined with `level`, `steps`, or
+`provers`. Command-line options supplied through `switches` can override the
+manifest.
 
 A proof test can set `config_dir` to a directory containing its own
 `sparklib_config.ads`, relative to the test working directory. The driver passes

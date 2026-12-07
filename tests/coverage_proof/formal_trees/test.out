@@ -32,15 +32,7 @@ test.adb:599:14: warning: subprogram "Test_Reference" has no effect
 test.adb:622:14: warning: subprogram "Test_Constant_Reference" has no effect
 test.adb:656:14: warning: subprogram "Test_Move" has no effect
 test.adb:675:14: warning: subprogram "Test_Assign" has no effect
-test.adb:692:14: warning: subprogram "Test_Copy" has no effect
-test.adb:697:33: medium: precondition might fail [possible fix: precondition of subprogram at line 696 should mention T1] [provers reached time limit before completing the proof]
-test.adb:699:10: medium: precondition might fail, cannot prove Has_Element (Container, Parent) [possible fix: precondition of subprogram at line 696 should mention T1] [provers reached time limit before completing the proof]
-test.adb:700:10: medium: precondition might fail, cannot prove Has_Element (Container, Parent) [provers reached time limit before completing the proof]
-test.adb:702:10: medium: precondition might fail [provers reached time limit before completing the proof]
-test.adb:705:35: medium: precondition might fail [provers reached time limit before completing the proof]
-test.adb:706:10: medium: precondition might fail [provers reached time limit before completing the proof]
-test.adb:707:13: medium: precondition might fail [provers reached time limit before completing the proof]
-test.adb:707:26: medium: precondition might fail [provers reached time limit before completing the proof]
+test.adb:721:14: warning: subprogram "Test_Copy" has no effect
 test.adb:72:14: warning: subprogram "Test_Is_Root" has no effect
 test.adb:86:14: warning: subprogram "Test_Is_Leaf" has no effect
 
@@ -48,6 +40,7 @@ Analyzed 1 unit
 in unit test, 145 subprograms and packages out of 320 analyzed
   Test at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
   Test.Assert at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
+  Test.Check_Deep_Copy at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and proved
   Test.Int_Trees at test.adb skipped; body is SPARK_Mode => Off
   Test.Int_Trees."=" at spark-containers-formal-trees.ads, instantiated at test.adb skipped; body is SPARK_Mode => Off
   Test.Int_Trees.Assign at spark-containers-formal-trees.ads, instantiated at test.adb skipped; body is SPARK_Mode => Off
@@ -333,7 +326,6 @@ in unit test, 145 subprograms and packages out of 320 analyzed
   Test.Test_Child at test.adb flow analyzed (0 errors, 1 warnings and 0 pragma Assume statements) and proved
   Test.Test_Constant_Reference at test.adb flow analyzed (0 errors, 1 warnings and 0 pragma Assume statements) and proved
   Test.Test_Copy at test.adb flow analyzed (0 errors, 1 warnings and 0 pragma Assume statements) and proved
-  Test.Test_Copy.Test_Deep_Copy at test.adb flow analyzed (0 errors, 0 warnings and 0 pragma Assume statements) and not proved
   Test.Test_Default_Init at test.adb flow analyzed (0 errors, 1 warnings and 0 pragma Assume statements) and proved
   Test.Test_Delete at test.adb flow analyzed (0 errors, 1 warnings and 0 pragma Assume statements) and proved
   Test.Test_Delete.Test_Delete_Non_Root at test.adb flow analyzed (0 errors, 1 warnings and 0 pragma Assume statements) and proved
