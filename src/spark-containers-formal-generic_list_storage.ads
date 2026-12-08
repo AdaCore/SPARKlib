@@ -4,11 +4,10 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 --
 
---  Array types and structural predicates for index-based doubly linked
---  lists. Links and element holders occupy separate arrays with matching
---  indices; zero denotes the end of a chain. Keeping elements out of link
---  cells lets proofs snapshot the structure without copying owning holders
---  or depending on element values.
+--  Array types and structural models for index-based doubly linked lists. Each
+--  node contains its links and element holder; zero denotes the end of a
+--  chain. A ghost projection snapshots only the controls, without copying
+--  owning holders or depending on element values.
 --
 --  Free nodes form a chain through Next, with Prev set to -1. A negative
 --  free head instead marks the start of a never-used tail whose links need
@@ -32,20 +31,21 @@ with SPARK_Mode, Always_Terminates is
 
    subtype Positive_Count_Type is Count_Type range 1 .. Count_Type'Last;
 
-   type Node_Type is record
+   type Links_Type is record
       Prev : Count_Type'Base;
       Next : Count_Type;
    end record
    with Relaxed_Initialization;
 
+   type Node_Type is record
+      Links   : Links_Type;
+      Element : aliased Holder_Type;
+   end record;
+
    function "=" (Left, Right : Node_Type) return Boolean is abstract;
 
    type Node_Array is array (Count_Type range <>) of Node_Type;
    function "=" (Left, Right : Node_Array) return Boolean is abstract;
-
-   type Elements_Array is array (Count_Type range <>) of aliased Holder_Type;
-   --  Aliased components can be passed to Constant_Access
-   function "=" (Left, Right : Elements_Array) return Boolean is abstract;
 
    function Valid_Links
      (Nodes : Node_Array; Free : Count_Type'Base) return Boolean
@@ -56,13 +56,13 @@ with SPARK_Mode, Always_Terminates is
          (for all I in 1 .. Nodes'Last =>
             (if Free >= 0 or else I <= -(Free + 1)
              then
-               Nodes (I).Prev'Initialized
-               and then Nodes (I).Next'Initialized
+               Nodes (I).Links.Prev'Initialized
+               and then Nodes (I).Links.Next'Initialized
                and then
-                 Nodes (I).Prev
+                 Nodes (I).Links.Prev
                  in -1 .. (if Free >= 0 then Nodes'Last else -(Free + 1))
                and then
-                 Nodes (I).Next
+                 Nodes (I).Links.Next
                  <= (if Free >= 0 then Nodes'Last else -(Free + 1)))))
    with Ghost => Static;
    --  Initialization and bounds of the touched link prefix
@@ -78,10 +78,20 @@ with SPARK_Mode, Always_Terminates is
           (Positive_Count_Type,
            Use_Logical_Equality => True);
 
-      type Nodes_Type_Base is array (Positive_Count_Type range <>) of Node_Type
-      with Predicate => (for all N of Nodes_Type_Base => N.Next'Initialized);
+      type Links_Array is array (Positive_Count_Type range <>) of Links_Type
+      with Predicate => (for all N of Links_Array => N.Next'Initialized);
 
-      function Next_Link (N : Node_Type) return Count_Type
+      function Logical_Equal (Left, Right : Links_Array) return Boolean
+      is (Left'First = Right'First
+          and then Left'Last = Right'Last
+          and then Left = Right)
+      with
+        Annotate => (GNATprove, Logical_Equal),
+        Pre      =>
+          (for all N of Left => N.Prev'Initialized)
+          and then (for all N of Right => N.Prev'Initialized);
+
+      function Next_Link (N : Links_Type) return Count_Type
       is (N.Next)
       with
         Annotate => (GNATprove, Inline_For_Proof),
@@ -91,8 +101,8 @@ with SPARK_Mode, Always_Terminates is
         SPARK.Higher_Order.Reachability
           (Index_Type                            => Positive_Count_Type,
            No_Index                              => 0,
-           Cell_Type                             => Node_Type,
-           Memory_Type                           => Nodes_Type_Base,
+           Cell_Type                             => Links_Type,
+           Memory_Type                           => Links_Array,
            Next                                  => Next_Link,
            Memory_Index_Sets                     => Memory_Index_Sets,
            Memory_Index_Sequences                => Memory_Index_Sequences,
@@ -101,7 +111,7 @@ with SPARK_Mode, Always_Terminates is
       use Node_Reachability;
 
       procedure Lemma_Free_List_Preserved
-        (X : Count_Type'Base; M1, M2 : Nodes_Type_Base)
+        (X : Count_Type'Base; M1, M2 : Links_Array)
       with
         Ghost => Static,
         Pre   =>
@@ -132,12 +142,12 @@ with SPARK_Mode, Always_Terminates is
    use Structural_Model.Node_Reachability;
 
    function Memory
-     (Nodes : Node_Array; Free : Count_Type'Base) return Nodes_Type_Base
-   is (if Free >= 0
-       then Nodes_Type_Base (Nodes)
-       else Nodes_Type_Base (Nodes (1 .. -(Free + 1))))
+     (Nodes : Node_Array; Free : Count_Type'Base) return Links_Array
+   is ([for I in
+            1 .. Count_Type'(if Free >= 0 then Nodes'Last else -(Free + 1)) =>
+          Nodes (I).Links])
    with Ghost => Static, Pre => Valid_Links (Nodes, Free);
-   --  Link memory restricted to the touched prefix
+   --  Copy the controls of the touched prefix into shallow ghost memory
 
    function Active_Set
      (Nodes : Node_Array; Free : Count_Type'Base; First : Count_Type)
@@ -161,26 +171,27 @@ with SPARK_Mode, Always_Terminates is
          Memory_Index_Sets.Length (Active_Set (Nodes, Free, First))
          = Big_Conversions.To_Big (Count)
        and then
-         (for all I of Active_Set (Nodes, Free, First) => Nodes (I).Prev /= -1)
+         (for all I of Active_Set (Nodes, Free, First) =>
+            Nodes (I).Links.Prev /= -1)
        and then
          (for all I of Active_Set (Nodes, Free, First) =>
-            (if Nodes (I).Next = 0 then I = Last))
+            (if Nodes (I).Links.Next = 0 then I = Last))
        and then
          (for all I of Active_Set (Nodes, Free, First) =>
-            (if Nodes (I).Prev = 0
+            (if Nodes (I).Links.Prev = 0
              then I = First
              else
                Memory_Index_Sets.Contains
-                 (Active_Set (Nodes, Free, First), Nodes (I).Prev)
-               and then Nodes (Nodes (I).Prev).Next = I))
+                 (Active_Set (Nodes, Free, First), Nodes (I).Links.Prev)
+               and then Nodes (Nodes (I).Links.Prev).Links.Next = I))
        and then
          (if First = 0
           then Last = 0 and Count = 0
           else
-            Nodes (First).Prev = 0
+            Nodes (First).Links.Prev = 0
             and then Last in Memory (Nodes, Free)'Range
             and then Reachable (First, Memory (Nodes, Free), Last)
-            and then Nodes (Last).Next = 0))
+            and then Nodes (Last).Links.Next = 0))
    with
      Ghost => Static,
      Pre   =>
@@ -197,7 +208,7 @@ with SPARK_Mode, Always_Terminates is
           and then
             (for all I of Reachable_Set (Free, Memory (Nodes, Free)) =>
                not Memory_Index_Sets.Contains (Excluded, I)
-               and then Nodes (I).Prev = -1)))
+               and then Nodes (I).Links.Prev = -1)))
    with
      Ghost => Static,
      Pre   =>
@@ -226,7 +237,7 @@ with SPARK_Mode, Always_Terminates is
          (for all I in Nodes'Range =>
             I = Extra
             or else
-              (if Nodes (I).Prev = -1
+              (if Nodes (I).Links.Prev = -1
                then Reachable (Free, Memory (Nodes, Free), I)
                else
                  Memory_Index_Sets.Contains

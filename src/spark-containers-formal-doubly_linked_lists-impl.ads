@@ -53,14 +53,14 @@ with SPARK_Mode, Always_Terminates is
    -------------------------------
 
    --  Bounded views of the shared structural model. The predicates retain
-   --  record-based interfaces and delegate to Storage's link-array model.
+   --  record-based interfaces and delegate to Storage's control projection.
 
    package Structural_Model renames Storage.Structural_Model;
 
    use Structural_Model;
    use Structural_Model.Node_Reachability;
 
-   function Memory (Container : List) return Nodes_Type_Base
+   function Memory (Container : List) return Links_Array
    is (Storage.Memory (Container.Nodes, Container.Free))
    with Ghost => Static, Annotate => (GNATprove, Inline_For_Proof);
    --  Shared link memory restricted to the container's touched prefix
