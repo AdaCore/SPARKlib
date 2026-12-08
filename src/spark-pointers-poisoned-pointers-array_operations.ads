@@ -49,13 +49,14 @@ is
      --
      --  A (Target) := A (Source);
 
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies => (A (Source), A (Target)),
+     Pre      =>
        (Static =>
           Source in A'Range
           and then Target in A'Range
           and then (Source = Target or else Is_Reclaimed (A (Target)))),
-     Post   =>
+     Post     =>
        (Static =>
           Extensional_Eq (A (Target), Copy (A (Source))'Old)
           and then
@@ -63,11 +64,7 @@ is
              then
                (if Copy (A (Source))'Old = Null_Pointer
                 then A (Source) = Null_Pointer
-                else Is_Poisoned (A (Source))))
-          and then
-            (for all I in A'Range =>
-               (if I not in Target | Source
-                then Extensional_Eq (A (I), Copy (A)'Old (I)))));
+                else Is_Poisoned (A (Source)))));
 
    procedure Relocate
      (A            : in out Pointer_Array;
