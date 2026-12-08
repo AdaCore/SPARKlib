@@ -22,7 +22,14 @@ is
       First : constant Integer := 1;
       Last : constant Integer := 10;
       No_Index_Raw : constant Integer := 0;
+      procedure Require_Body;
+      --  Require an explicit body to work around SPARK_Mode handling
    end Nested;
+
+   package body Nested with SPARK_Mode => Off is
+      procedure Require_Body is null;
+   end Nested;
+
    use Nested;
 
    subtype Index_Type is Integer range First .. Last;
