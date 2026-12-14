@@ -25,9 +25,8 @@ private generic
    type Element_Type (<>) is private;
    with function "=" (Left, Right : Element_Type) return Boolean is <>;
 
-package SPARK.Containers.Functional.Base with
-    SPARK_Mode => Off,
-    Ghost      => SPARKlib_Logic
+package SPARK.Containers.Functional.Base
+with SPARK_Mode => Off, Ghost => SPARKlib_Logic
 is
 
    subtype Extended_Index is

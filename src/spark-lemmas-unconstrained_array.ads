@@ -17,11 +17,8 @@ generic
    --  inconsistencies.
    with function Less (X, Y : Element_T) return Boolean;
 
-package SPARK.Lemmas.Unconstrained_Array with
-    SPARK_Mode,
-    Pure,
-    Ghost,
-    Always_Terminates
+package SPARK.Lemmas.Unconstrained_Array
+with SPARK_Mode, Pure, Ghost, Always_Terminates
 is
 
    pragma

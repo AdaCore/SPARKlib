@@ -5,7 +5,7 @@
 --
 
 package SPARK.Strings.Unicode
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    type Code_Point is range 0 .. 16#10_FFFF#;

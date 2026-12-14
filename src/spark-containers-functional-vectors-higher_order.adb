@@ -9,7 +9,7 @@ pragma Ada_2022;
 with SPARKlib_Config;
 
 package body SPARK.Containers.Functional.Vectors.Higher_Order
-  with SPARK_Mode => SPARKlib_Config.Body_Mode
+with SPARK_Mode => SPARKlib_Config.Body_Mode
 is
 
    function Count_Rec

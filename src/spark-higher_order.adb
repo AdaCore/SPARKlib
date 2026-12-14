@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Higher_Order
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    ---------

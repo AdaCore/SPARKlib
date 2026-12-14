@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Pointers.Parameter_Checks
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    ------------------

@@ -8,11 +8,11 @@ with System;
 use type System.Address;
 
 package body SPARK.Containers.Formal.Impl.Address_Space
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    package body Address_Comparison
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       --------------------------

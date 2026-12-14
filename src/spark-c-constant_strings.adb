@@ -6,7 +6,7 @@
 with Ada.Unchecked_Conversion;
 
 package body SPARK.C.Constant_Strings
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    ----------

@@ -6,7 +6,7 @@
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Pointers.Ref_Counting
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    procedure Free is new

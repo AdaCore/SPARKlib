@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Containers.Hash
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    procedure String_Hash_Equivalent (X, Y : String) is null;

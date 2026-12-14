@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Pointers.Abstract_Sets
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    function Elements

@@ -8,7 +8,7 @@ with SPARKlib_Config;
 with SPARK.Big_Intervals; use SPARK.Big_Intervals;
 
 package body SPARK.Higher_Order.Reachability
-  with SPARK_Mode => SPARKlib_Config.Reachability_Body_Mode
+with SPARK_Mode => SPARKlib_Config.Reachability_Body_Mode
 is
 
    --  Local functions

@@ -10,7 +10,7 @@ with SPARKlib_Config;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 
 package body SPARK.Containers.Functional.Sets.Higher_Order
-  with SPARK_Mode => SPARKlib_Config.Body_Mode
+with SPARK_Mode => SPARKlib_Config.Body_Mode
 is
 
    -----------------------------------

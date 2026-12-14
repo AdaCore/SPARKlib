@@ -39,10 +39,13 @@ pre-commit:
     - echo $SPECPATH
     - GNATFORMAT_DATE=`sed -n 's/.*gnatformat_version = "\(.*\)".*/\1/p' $SPECPATH/sparkdev.anod`
     - echo $GNATFORMAT_DATE
+    # Anod uses gnatformat-edge for a date-only qualifier. Explicitly
+    # selecting the wave setup uses the plain gnatformat package.
+    - GNATFORMAT_QUALIFIER="release=wave,date=$GNATFORMAT_DATE"
     - anod install gnat --latest
-    - anod install gnatformat -Qdate=$GNATFORMAT_DATE
+    - anod install gnatformat --qualifier="$GNATFORMAT_QUALIFIER"
     - eval $(anod printenv gnat -Qdate)
-    - eval $(anod printenv gnatformat -Qdate=$GNATFORMAT_DATE)
+    - eval $(anod printenv gnatformat --qualifier="$GNATFORMAT_QUALIFIER")
     - gnatformat --version
     - cd $CI_PROJECT_DIR
 

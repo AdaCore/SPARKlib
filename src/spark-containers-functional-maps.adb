@@ -7,7 +7,7 @@
 pragma Ada_2022;
 
 package body SPARK.Containers.Functional.Maps
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
    use Key_Containers;
    use Element_Containers;

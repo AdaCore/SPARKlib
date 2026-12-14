@@ -34,9 +34,8 @@ generic
      procedure Eq_Transitive (X, Y, Z : Element_Type) is null
      with Ghost => Static;
 
-package SPARK.Containers.Formal.Unbounded_Trees with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Containers.Formal.Unbounded_Trees
+with SPARK_Mode, Always_Terminates
 is
    pragma Annotate (CodePeer, Skip_Analysis);
 
@@ -54,7 +53,7 @@ is
    pragma Unevaluated_Use_Of_Old (Allow);
 
    package Formal_Model
-     with Ghost => SPARKlib_Logic
+   with Ghost => SPARKlib_Logic
    is
 
       package Count_Type_Conversions is new

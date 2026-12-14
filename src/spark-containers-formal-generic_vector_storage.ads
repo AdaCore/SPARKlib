@@ -26,9 +26,8 @@ private generic
    type Holder_Type is private;
    --  Storage for one element
 
-package SPARK.Containers.Formal.Generic_Vector_Storage with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Containers.Formal.Generic_Vector_Storage
+with SPARK_Mode, Always_Terminates
 is
 
    subtype Extended_Index is Index_Type'Base range No_Index .. Index_Type'Last;

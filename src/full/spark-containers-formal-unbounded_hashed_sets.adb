@@ -21,7 +21,7 @@ with System;
 use type System.Address;
 
 package body SPARK.Containers.Formal.Unbounded_Hashed_Sets
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    -----------------------
@@ -872,7 +872,7 @@ is
    end Generic_Allocate;
 
    package body Generic_Keys
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       -----------------------

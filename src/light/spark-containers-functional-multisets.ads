@@ -37,10 +37,8 @@ generic
      procedure Equivalent_Elements_Transitive (X, Y, Z : Element_Type) is null
      with Ghost => Static;
 
-package SPARK.Containers.Functional.Multisets with
-    Ghost      => SPARKlib_Logic,
-    SPARK_Mode => On,
-    Always_Terminates
+package SPARK.Containers.Functional.Multisets
+with Ghost => SPARKlib_Logic, SPARK_Mode => On, Always_Terminates
 is
    pragma
      Annotate

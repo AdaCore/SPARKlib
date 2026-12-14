@@ -9,10 +9,8 @@ pragma Ada_2022;
 with SPARK.Big_Intervals; use SPARK.Big_Intervals;
 
 generic
-package SPARK.Containers.Functional.Sets.Higher_Order with
-    SPARK_Mode,
-    Always_Terminates
-is
+package SPARK.Containers.Functional.Sets.Higher_Order
+with SPARK_Mode, Always_Terminates is
    use SPARK.Big_Integers;
 
    function Eq_Compatible

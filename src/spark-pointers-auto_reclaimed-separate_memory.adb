@@ -8,7 +8,7 @@ with Ada.Unchecked_Conversion;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Pointers.Auto_Reclaimed.Separate_Memory
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    use Definitions;
@@ -20,7 +20,7 @@ is
    ---------------------
 
    package body Copy_Operations
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       ------------
@@ -142,7 +142,7 @@ is
    -----------------------
 
    package body Handle_Operations
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       ---------
@@ -277,7 +277,7 @@ is
       ---------------------------
 
       package body Witnessed_Conversions
-        with SPARK_Mode => Off
+      with SPARK_Mode => Off
       is
 
          --------------------

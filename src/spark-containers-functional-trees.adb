@@ -9,7 +9,7 @@ pragma Ada_2022;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Containers.Functional.Trees
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    package Conversions is new Signed_Conversions (Int => Count_Type);

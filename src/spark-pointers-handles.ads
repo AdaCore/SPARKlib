@@ -5,7 +5,7 @@
 --
 
 package SPARK.Pointers.Handles
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    --  Handles are views of objects that are potentially subject to ownership

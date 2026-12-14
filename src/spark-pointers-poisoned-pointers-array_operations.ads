@@ -10,9 +10,8 @@ generic
    type Index_Type is range <>;
    type Pointer_Array is array (Index_Type range <>) of Pointer;
 
-package SPARK.Pointers.Poisoned.Pointers.Array_Operations with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Pointers.Poisoned.Pointers.Array_Operations
+with SPARK_Mode, Always_Terminates
 is
    pragma Unevaluated_Use_Of_Old (Allow);
 

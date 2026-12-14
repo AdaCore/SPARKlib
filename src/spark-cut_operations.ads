@@ -19,7 +19,7 @@
 --
 
 package SPARK.Cut_Operations
-  with SPARK_Mode, Always_Terminates
+with SPARK_Mode, Always_Terminates
 is
 
    function By (Consequence, Premise : Boolean) return Boolean

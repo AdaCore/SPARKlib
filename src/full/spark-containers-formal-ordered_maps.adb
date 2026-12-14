@@ -12,7 +12,7 @@ with System;
 use type System.Address;
 
 package body SPARK.Containers.Formal.Ordered_Maps
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    -----------------------------

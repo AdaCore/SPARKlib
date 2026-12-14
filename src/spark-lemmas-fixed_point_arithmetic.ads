@@ -13,11 +13,8 @@
 
 generic
    type Fix is delta <>;
-package SPARK.Lemmas.Fixed_Point_Arithmetic with
-    Pure,
-    Ghost => Static,
-    Always_Terminates
-is
+package SPARK.Lemmas.Fixed_Point_Arithmetic
+with Pure, Ghost => Static, Always_Terminates is
 
    pragma
      Warnings (Off, "postcondition does not check the outcome of calling");

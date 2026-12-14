@@ -10,7 +10,7 @@ with System;
 use type System.Address;
 
 package body SPARK.Containers.Formal.Indefinite_Holders
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    ---------

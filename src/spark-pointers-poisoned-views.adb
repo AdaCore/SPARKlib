@@ -7,7 +7,7 @@
 with Ada.Unchecked_Conversion;
 
 package body SPARK.Pointers.Poisoned.Views
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    ------------------------

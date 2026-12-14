@@ -7,7 +7,7 @@ with Ada.Strings.Hash;
 with SPARK.Containers.Types; use SPARK.Containers.Types;
 
 package SPARK.Containers.Hash
-  with SPARK_Mode, Pure
+with SPARK_Mode, Pure
 is
 
    function String_Hash (S : String) return Hash_Type renames Ada.Strings.Hash;

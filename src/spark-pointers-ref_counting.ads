@@ -31,7 +31,8 @@ private generic
    --  Procedure that reclaims the object E. It takes the extra data as a
    --  parameter so the handles can use it to reclaim the real data.
 
-package SPARK.Pointers.Ref_Counting with SPARK_Mode => Off
+package SPARK.Pointers.Ref_Counting
+with SPARK_Mode => Off
 is
    type Single_Count_And_Data is record
       Count : Natural := 0;

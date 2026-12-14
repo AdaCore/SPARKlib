@@ -10,7 +10,7 @@
 with SPARK.Containers.Types; use SPARK.Containers.Types;
 
 package SPARK.Containers.Parameter_Checks
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    --  Check that Eq is an equivalence relation. It shall be reflexive,
@@ -39,7 +39,8 @@ is
         procedure Param_Eq_Logical_Eq (X, Y : T) is null
         with Ghost => Static;
 
-   package Equivalence_Checks with Ghost => Static
+   package Equivalence_Checks
+   with Ghost => Static
    is
 
       procedure Eq_Reflexive (X : T)
@@ -92,7 +93,8 @@ is
         procedure Param_Eq_Logical_Eq (X, Y : T) is null
         with Ghost => Static;
 
-   package Equivalence_Checks_Eq with Ghost => Static
+   package Equivalence_Checks_Eq
+   with Ghost => Static
    is
 
       procedure Eq_Reflexive (X, Y : T)
@@ -125,7 +127,8 @@ is
         procedure Param_Eq_Reflexive (X : T)
         with Ghost => Static;
 
-   package Lift_Eq_Reflexive with Ghost => Static
+   package Lift_Eq_Reflexive
+   with Ghost => Static
    is
 
       procedure Eq_Reflexive (X, Y : T)
@@ -155,7 +158,8 @@ is
         procedure Param_Lt_Order (X, Y, Z : T)
         with Ghost => Static;
 
-   package Strict_Weak_Order_Checks with Ghost => Static
+   package Strict_Weak_Order_Checks
+   with Ghost => Static
    is
 
       procedure Lt_Irreflexive (X : T)
@@ -218,7 +222,8 @@ is
         procedure Param_Lt_Order (X, Y, Z : T)
         with Ghost => Static;
 
-   package Strict_Weak_Order_Checks_Eq with Ghost => Static
+   package Strict_Weak_Order_Checks_Eq
+   with Ghost => Static
    is
 
       procedure Lt_Irreflexive (X, Y : T)
@@ -267,7 +272,8 @@ is
         procedure Param_Hash_Equivalent (X, Y : T)
         with Ghost => Static;
 
-   package Hash_Equivalence_Checks with Ghost => Static
+   package Hash_Equivalence_Checks
+   with Ghost => Static
    is
 
       procedure Hash_Equivalent (X, Y : T)
@@ -289,7 +295,8 @@ is
         procedure Param_Op_Compatible (X, Y : T1)
         with Ghost => Static;
 
-   package Op_Compatibility_Checks with Ghost => Static
+   package Op_Compatibility_Checks
+   with Ghost => Static
    is
 
       procedure Op_Compatible (X, Y : T1)
@@ -311,7 +318,8 @@ is
         procedure Param_Hash_Compatible (X : T1)
         with Ghost => Static;
 
-   package Hash_Compatibility_Checks with Ghost => Static
+   package Hash_Compatibility_Checks
+   with Ghost => Static
    is
 
       procedure Hash_Compatible (X : T1)

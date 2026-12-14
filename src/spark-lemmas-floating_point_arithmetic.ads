@@ -27,22 +27,23 @@ generic
    --  representable.
    Fl_Last_Sqrt : Fl;
    --  Safe bound for the multiplication of two floating point numbers
-   Max_Int : Big_Integer with Ghost => Static;
+   Max_Int : Big_Integer
+   with Ghost => Static;
    --  Maximal integer value such that all integer values up to Max_Int are
    --  representiable in Fl.
-   Epsilon : Big_Real with Ghost => Static;
+   Epsilon : Big_Real
+   with Ghost => Static;
    --  Machile epsilon for Fl
-   Eta : Big_Real with Ghost => Static;
+   Eta : Big_Real
+   with Ghost => Static;
    --  Smallest positive floating-point number
    with
      function Real (V : Fl) return Big_Real is <>
      with Ghost => Static;
    --  Conversion to Big_Real
 
-package SPARK.Lemmas.Floating_Point_Arithmetic with
-    SPARK_Mode,
-    Ghost,
-    Always_Terminates
+package SPARK.Lemmas.Floating_Point_Arithmetic
+with SPARK_Mode, Ghost, Always_Terminates
 is
 
    pragma
@@ -250,7 +251,7 @@ is
    --  where all integers are representable.
 
    package Integer_64_Conversions
-     with Ghost => Static
+   with Ghost => Static
    is
       package Inst is new Signed_Conversions (Int);
    end Integer_64_Conversions;

@@ -5,6 +5,6 @@
 --
 
 package SPARK.Tests
-  with SPARK_Mode, Pure
+with SPARK_Mode, Pure
 is
 end SPARK.Tests;

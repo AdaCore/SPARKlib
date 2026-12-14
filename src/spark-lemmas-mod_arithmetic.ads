@@ -17,12 +17,8 @@
 
 generic
    type Uint is mod <>;
-package SPARK.Lemmas.Mod_Arithmetic with
-    SPARK_Mode,
-    Pure,
-    Ghost,
-    Always_Terminates
-is
+package SPARK.Lemmas.Mod_Arithmetic
+with SPARK_Mode, Pure, Ghost, Always_Terminates is
 
    pragma
      Warnings (Off, "postcondition does not check the outcome of calling");

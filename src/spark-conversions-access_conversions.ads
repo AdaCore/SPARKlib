@@ -25,7 +25,7 @@ pragma Extensions_Allowed (On);
 with Ada.Unchecked_Conversion;
 
 package SPARK.Conversions.Access_Conversions
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    generic

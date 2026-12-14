@@ -9,7 +9,7 @@ pragma Ada_2022;
 with SPARK.Containers.Formal.Doubly_Linked_Lists.Impl;
 
 package body SPARK.Containers.Formal.Doubly_Linked_Lists
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    package List_Impl is new SPARK.Containers.Formal.Doubly_Linked_Lists.Impl;
@@ -250,7 +250,7 @@ is
    ---------------------
 
    package body Generic_Sorting
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
       package Sorting_Impl is new List_Impl.Generic_Sorting ("<");
 

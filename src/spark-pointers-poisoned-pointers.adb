@@ -8,7 +8,7 @@ with Ada.Unchecked_Conversion;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Pointers.Poisoned.Pointers
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    -----------------------
@@ -68,7 +68,7 @@ is
    ---------------------
 
    package body Copy_Operations
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       ------------

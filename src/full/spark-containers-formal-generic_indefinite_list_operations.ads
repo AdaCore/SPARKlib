@@ -18,10 +18,8 @@ private generic
    with package Cells is new
      SPARK.Pointers.Poisoned.Pointers (Object => Element_Type, others => <>);
    with package Storage is new Generic_List_Storage (Cells.Pointer);
-package SPARK.Containers.Formal.Generic_Indefinite_List_Operations with
-    SPARK_Mode,
-    Always_Terminates
-is
+package SPARK.Containers.Formal.Generic_Indefinite_List_Operations
+with SPARK_Mode, Always_Terminates is
    pragma Unevaluated_Use_Of_Old (Allow);
    use Storage;
    use type Cells.Pointer;

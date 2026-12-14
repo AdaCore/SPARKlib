@@ -13,10 +13,10 @@
 --  code must still be free of run-time errors.
 
 package SPARK.Containers.Formal.Impl.Address_Space
-  with
-    SPARK_Mode,
-    Abstract_State => (Address_State with External => Async_Writers),
-    Initializes    => Address_State
+with
+  SPARK_Mode,
+  Abstract_State => (Address_State with External => Async_Writers),
+  Initializes    => Address_State
 is
 
    --  Generic comparison of object identities through their address. It is
@@ -29,7 +29,8 @@ is
 
    generic
       type Object_Type (<>) is private;
-   package Address_Comparison with SPARK_Mode is
+   package Address_Comparison
+   with SPARK_Mode is
 
       function Object_Logical_Equal (Left, Right : Object_Type) return Boolean
       with

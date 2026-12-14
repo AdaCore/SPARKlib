@@ -27,10 +27,8 @@ with SPARK.Higher_Order.Reachability;
 
 private generic
    type Holder_Type is private;
-package SPARK.Containers.Formal.Generic_List_Storage with
-    SPARK_Mode,
-    Always_Terminates
-is
+package SPARK.Containers.Formal.Generic_List_Storage
+with SPARK_Mode, Always_Terminates is
 
    subtype Positive_Count_Type is Count_Type range 1 .. Count_Type'Last;
 
@@ -70,7 +68,7 @@ is
    --  Initialization and bounds of the touched link prefix
 
    package Structural_Model
-     with Ghost => Static
+   with Ghost => Static
    is
       package Memory_Index_Sets is new
         SPARK.Containers.Functional.Sets (Positive_Count_Type);

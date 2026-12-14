@@ -5,6 +5,6 @@
 --
 
 package SPARK.Containers
-  with SPARK_Mode, Pure
+with SPARK_Mode, Pure
 is
 end SPARK.Containers;

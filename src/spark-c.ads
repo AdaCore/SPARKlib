@@ -5,7 +5,7 @@
 --
 
 package SPARK.C
-  with SPARK_Mode
+with SPARK_Mode
 is
 
 end SPARK.C;

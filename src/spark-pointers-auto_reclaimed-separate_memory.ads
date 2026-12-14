@@ -28,9 +28,8 @@ generic
    type Object (<>) is private;
    with procedure Reclaim (X : in out Object) is null;
 
-package SPARK.Pointers.Auto_Reclaimed.Separate_Memory with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Pointers.Auto_Reclaimed.Separate_Memory
+with SPARK_Mode, Always_Terminates
 is
    pragma Unevaluated_Use_Of_Old (Allow);
 
@@ -192,7 +191,8 @@ is
         with Pre => True;
       --  A copy of the designated value
 
-   package Copy_Operations with Always_Terminates
+   package Copy_Operations
+   with Always_Terminates
    is
 
       procedure Create_Copy

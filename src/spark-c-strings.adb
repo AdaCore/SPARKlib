@@ -4,7 +4,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 package body SPARK.C.Strings
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    --------------------

@@ -42,7 +42,8 @@ generic
      procedure Eq_Transitive (X, Y, Z : Element_Type) is null
      with Ghost => Static;
 
-package SPARK.Containers.Functional.Trees with SPARK_Mode, Always_Terminates
+package SPARK.Containers.Functional.Trees
+with SPARK_Mode, Always_Terminates
 is
 
    type Tree is private

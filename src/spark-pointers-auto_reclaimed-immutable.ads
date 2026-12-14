@@ -23,9 +23,8 @@ generic
    type Object (<>) is private;
    with procedure Reclaim (X : in out Object) is null;
 
-package SPARK.Pointers.Auto_Reclaimed.Immutable with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Pointers.Auto_Reclaimed.Immutable
+with SPARK_Mode, Always_Terminates
 is
 
    --  The Reclaim procedure shall reclaim a value of type Object
@@ -87,7 +86,8 @@ is
         with Pre => True;
       --  A copy of the designated value
 
-   package Copy_Operations with Always_Terminates
+   package Copy_Operations
+   with Always_Terminates
    is
 
       function Create_Copy (O : Object) return Pointer
@@ -202,7 +202,8 @@ is
            function Next
              (O : not null access constant Object)
               return access constant Handle;
-      package Structural_Variant with Ghost => Static is
+      package Structural_Variant
+      with Ghost => Static is
 
          function Weight (P : Pointer) return Big_Natural
          with
@@ -224,7 +225,8 @@ is
            function Next
              (O : not null access constant Object; W : Way_Type)
               return access constant Handle;
-      package Multiway_Structural_Variant with Ghost => Static is
+      package Multiway_Structural_Variant
+      with Ghost => Static is
 
          function Weight (P : Pointer) return Big_Natural
          with

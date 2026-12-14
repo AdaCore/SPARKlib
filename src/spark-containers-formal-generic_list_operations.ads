@@ -70,9 +70,8 @@ private generic
        (Elements : in out Storage.Elements_Array; I, J : Count_Type);
    --  Swap the elements at I and J without changing the other holders
 
-package SPARK.Containers.Formal.Generic_List_Operations with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Containers.Formal.Generic_List_Operations
+with SPARK_Mode, Always_Terminates
 is
    use Storage;
    use Storage.Structural_Model;
@@ -383,7 +382,8 @@ is
            others       => <>)
         with Ghost => SPARKlib_Logic;
       --!format on
-   package Generic_Model with Ghost => SPARKlib_Logic is
+   package Generic_Model
+   with Ghost => SPARKlib_Logic is
 
       generic
          with function "<" (Left, Right : Element_Type) return Boolean is <>;
@@ -463,7 +463,8 @@ is
 
    generic
       with function "<" (Left, Right : Element_Type) return Boolean is <>;
-   package Generic_Sorting with SPARK_Mode, Always_Terminates is
+   package Generic_Sorting
+   with SPARK_Mode, Always_Terminates is
 
       function Is_Sorted
         (Nodes    : Node_Array;

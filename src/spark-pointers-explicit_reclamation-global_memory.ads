@@ -27,11 +27,12 @@ generic
      is (True)
      with Ghost => Static;
    pragma Warnings (On, "unused variable ""X""");
-package SPARK.Pointers.Explicit_Reclamation.Global_Memory with
-    SPARK_Mode,
-    Always_Terminates,
-    --  The memory is initially empty
-    Initial_Condition => (Static => Is_Empty (Model (Memory)))
+package SPARK.Pointers.Explicit_Reclamation.Global_Memory
+with
+  SPARK_Mode,
+  Always_Terminates,
+  --  The memory is initially empty
+  Initial_Condition => (Static => Is_Empty (Model (Memory)))
 is
    pragma Unevaluated_Use_Of_Old (Allow);
 
@@ -197,7 +198,8 @@ is
         with Pre => True;
       --  A copy of the designated value
 
-   package Copy_Operations with Always_Terminates
+   package Copy_Operations
+   with Always_Terminates
    is
 
       procedure Create_Copy (O : Object; P : out Pointer)

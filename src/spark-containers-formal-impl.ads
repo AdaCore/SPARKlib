@@ -13,6 +13,6 @@
 --  of the container itself, e.g. SPARK.Containers.Formal.Vectors.Impl.
 
 package SPARK.Containers.Formal.Impl
-  with SPARK_Mode, Pure
+with SPARK_Mode, Pure
 is
 end SPARK.Containers.Formal.Impl;

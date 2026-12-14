@@ -8,7 +8,7 @@
 pragma Extensions_Allowed (On);
 
 package SPARK.Pointers.Handles.Plain_Handles
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    type Handle is private

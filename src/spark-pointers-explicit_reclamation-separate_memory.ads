@@ -28,9 +28,8 @@ generic
      with Ghost => Static;
    pragma Warnings (On, "unused variable ""X""");
 
-package SPARK.Pointers.Explicit_Reclamation.Separate_Memory with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Pointers.Explicit_Reclamation.Separate_Memory
+with SPARK_Mode, Always_Terminates
 is
    pragma Unevaluated_Use_Of_Old (Allow);
 
@@ -173,7 +172,8 @@ is
         with Pre => True;
       --  A copy of the designated value
 
-   package Copy_Operations with Always_Terminates
+   package Copy_Operations
+   with Always_Terminates
    is
 
       procedure Create_Copy

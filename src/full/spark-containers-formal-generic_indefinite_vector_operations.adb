@@ -9,7 +9,7 @@ pragma Ada_2022;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Containers.Formal.Generic_Indefinite_Vector_Operations
-  with SPARK_Mode
+with SPARK_Mode
 is
    --  The minimum size of the underlying array to avoid too much resizing
    Min_Size : constant Capacity_Range :=

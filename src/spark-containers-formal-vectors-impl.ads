@@ -27,8 +27,8 @@ with SPARK.Containers.Formal.Impl.Address_Space;
 with SPARK.Containers.Formal.Generic_Vector_Operations;
 
 private generic
-package SPARK.Containers.Formal.Vectors.Impl with SPARK_Mode, Always_Terminates
-is
+package SPARK.Containers.Formal.Vectors.Impl
+with SPARK_Mode, Always_Terminates is
    use SPARK.Containers.Formal.Impl.Address_Space;
 
    --  Inline element storage for the shared vector operations. Contracts on
@@ -517,7 +517,8 @@ is
 
    generic
       with function "<" (Left, Right : Element_Type) return Boolean is <>;
-   package Generic_Sorting with SPARK_Mode, Always_Terminates is
+   package Generic_Sorting
+   with SPARK_Mode, Always_Terminates is
 
       function Is_Sorted (Container : Vector) return Boolean
       with Global => null;

@@ -10,9 +10,8 @@ generic
    type Index_Type is range <>;
    type Object_Array is array (Index_Type range <>) of aliased Object;
 
-package SPARK.Pointers.Poisoned.Views.Array_Operations with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Pointers.Poisoned.Views.Array_Operations
+with SPARK_Mode, Always_Terminates
 is
    pragma Unevaluated_Use_Of_Old (Allow);
 

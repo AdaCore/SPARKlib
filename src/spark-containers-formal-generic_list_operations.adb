@@ -9,7 +9,7 @@ pragma Ada_2022;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 
 package body SPARK.Containers.Formal.Generic_List_Operations
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    -----------------------

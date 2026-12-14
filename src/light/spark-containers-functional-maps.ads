@@ -68,10 +68,8 @@ generic
      procedure Equivalent_Elements_Transitive (X, Y, Z : Element_Type) is null
      with Ghost => Static;
 
-package SPARK.Containers.Functional.Maps with
-    Ghost => SPARKlib_Logic,
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Containers.Functional.Maps
+with Ghost => SPARKlib_Logic, SPARK_Mode, Always_Terminates
 is
 
    --  Local package for renamings to avoid polluting the namespace in user
