@@ -7,7 +7,7 @@
 with SPARKlib_Config;
 
 package body SPARK.Higher_Order.Fold
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    -----------

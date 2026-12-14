@@ -36,9 +36,8 @@ private generic
         No_Index    => No_Index,
         Holder_Type => Cells.Pointer);
 
-package SPARK.Containers.Formal.Generic_Indefinite_Vector_Operations with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Containers.Formal.Generic_Indefinite_Vector_Operations
+with SPARK_Mode, Always_Terminates
 is
    pragma Unevaluated_Use_Of_Old (Allow);
    use Storage;

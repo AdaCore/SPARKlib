@@ -12,7 +12,8 @@ generic
    No_Key : Key_Type;
    type Object_Type (<>) is private;
 
-package SPARK.Pointers.Abstract_Maps with SPARK_Mode, Always_Terminates
+package SPARK.Pointers.Abstract_Maps
+with SPARK_Mode, Always_Terminates
 is
 
    pragma

@@ -8,7 +8,7 @@ with SPARKlib_Config;
 with SPARK.Lemmas.Unconstrained_Array;
 
 package body SPARK.Lemmas.Constrained_Array
-  with SPARK_Mode => SPARKlib_Config.Body_Mode
+with SPARK_Mode => SPARKlib_Config.Body_Mode
 is
 
    type A_Unconstrained is array (Index_Type range <>) of Element_T;

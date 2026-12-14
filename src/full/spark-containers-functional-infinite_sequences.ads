@@ -58,9 +58,8 @@ generic
      procedure Equivalent_Elements_Transitive (X, Y, Z : Element_Type) is null
      with Ghost => Static;
 
-package SPARK.Containers.Functional.Infinite_Sequences with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Containers.Functional.Infinite_Sequences
+with SPARK_Mode, Always_Terminates
 is
 
    pragma

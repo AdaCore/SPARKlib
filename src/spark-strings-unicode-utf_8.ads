@@ -12,7 +12,7 @@ with SPARK.Big_Integers;           use SPARK.Big_Integers;
 with SPARK.Strings.Unicode.Models; use SPARK.Strings.Unicode.Models;
 
 package SPARK.Strings.Unicode.UTF_8
-  with SPARK_Mode, Always_Terminates
+with SPARK_Mode, Always_Terminates
 is
 
    --  UTF-8 encoding and decoding using ordinary String buffers. Each

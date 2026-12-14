@@ -18,7 +18,7 @@ with Interfaces.C.Strings;
 with System.Parameters;
 
 package SPARK.C.Strings
-  with SPARK_Mode, Always_Terminates
+with SPARK_Mode, Always_Terminates
 is
    pragma Unevaluated_Use_Of_Old (Allow);
 

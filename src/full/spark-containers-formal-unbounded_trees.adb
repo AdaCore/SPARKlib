@@ -10,7 +10,7 @@ with Ada.Unchecked_Deallocation;
 with System;
 
 package body SPARK.Containers.Formal.Unbounded_Trees
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
    use type System.Address;
 

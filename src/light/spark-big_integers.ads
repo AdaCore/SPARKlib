@@ -14,7 +14,7 @@
 --  use in run-time units.
 
 package SPARK.Big_Integers
-  with SPARK_Mode, Ghost => SPARKlib_Logic, Pure, Always_Terminates
+with SPARK_Mode, Ghost => SPARKlib_Logic, Pure, Always_Terminates
 is
 
    type Big_Integer is private with Integer_Literal => From_Universal_Image;

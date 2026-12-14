@@ -54,9 +54,8 @@ generic
      procedure Lt_Order (X, Y, Z : Key_Type) is null
      with Ghost => Static;
 
-package SPARK.Containers.Formal.Unbounded_Ordered_Maps with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Containers.Formal.Unbounded_Ordered_Maps
+with SPARK_Mode, Always_Terminates
 is
    pragma Annotate (CodePeer, Skip_Analysis);
 
@@ -111,7 +110,7 @@ is
    pragma Unevaluated_Use_Of_Old (Allow);
 
    package Formal_Model
-     with Ghost => SPARKlib_Logic
+   with Ghost => SPARKlib_Logic
    is
 
       --------------------------

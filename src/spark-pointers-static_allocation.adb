@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Pointers.Static_Allocation
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
    X : aliased Object := Create_Object;
 begin

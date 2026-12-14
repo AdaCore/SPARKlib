@@ -8,7 +8,7 @@ with Ada.Unchecked_Conversion;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Pointers.Auto_Reclaimed.Immutable
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    procedure Free is new Ada.Unchecked_Deallocation (Object, Object_Access);
@@ -26,7 +26,7 @@ is
    ---------------------
 
    package body Copy_Operations
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       -----------------
@@ -53,7 +53,9 @@ is
    -- Create --
    ------------
 
-   function Create (X : Input) return Pointer with SPARK_Mode => Off is
+   function Create (X : Input) return Pointer
+   with SPARK_Mode => Off
+   is
    begin
       return
         (Data =>
@@ -68,7 +70,7 @@ is
    -----------------------
 
    package body Handle_Operations
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       -----------------

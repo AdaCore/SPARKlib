@@ -9,7 +9,7 @@ pragma Ada_2022;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Containers.Functional.Base
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    function To_Count (Idx : Extended_Index) return Count_Type

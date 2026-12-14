@@ -16,7 +16,7 @@ with System;
 use type System.Address;
 
 package body SPARK.Containers.Formal.Hashed_Sets
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
    use HT_Types;
 
@@ -805,7 +805,7 @@ is
    end Generic_Allocate;
 
    package body Generic_Keys
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       -----------------------

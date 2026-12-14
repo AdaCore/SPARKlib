@@ -11,7 +11,8 @@ generic
    type Element_Type is private;
    No_Element : Element_Type;
 
-package SPARK.Pointers.Abstract_Sets with SPARK_Mode, Always_Terminates
+package SPARK.Pointers.Abstract_Sets
+with SPARK_Mode, Always_Terminates
 is
 
    pragma

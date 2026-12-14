@@ -10,7 +10,7 @@
 pragma Assertion_Level (SPARKlib_Internal);
 
 package SPARK.Pointers.Parameter_Checks
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    --  Check that the actual array type admits the same component states
@@ -21,7 +21,8 @@ is
       type Element_Type is private;
       type Array_Type is array (Index_Type range <>) of Element_Type;
 
-   package Array_Checks with Ghost => Static
+   package Array_Checks
+   with Ghost => Static
    is
 
       type Local_Array is array (Index_Type range <>) of Element_Type;
@@ -69,7 +70,8 @@ is
    generic
       type T is private;
 
-   package Assignment_Checks with Ghost => Static
+   package Assignment_Checks
+   with Ghost => Static
    is
 
       function Logical_Eq (X, Y : T) return Boolean

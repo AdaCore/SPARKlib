@@ -5,7 +5,7 @@
 --
 
 package SPARK.Tests.Array_Lemmas
-  with SPARK_Mode
+with SPARK_Mode
 is
    pragma
      Warnings (Off, "postcondition does not check the outcome of calling");

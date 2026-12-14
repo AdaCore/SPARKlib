@@ -21,7 +21,8 @@ generic
      with Ghost => Static;
    pragma Warnings (On, "unused variable ""X""");
 
-package SPARK.Pointers.Poisoned.Pointers with SPARK_Mode, Always_Terminates
+package SPARK.Pointers.Poisoned.Pointers
+with SPARK_Mode, Always_Terminates
 is
    pragma Unevaluated_Use_Of_Old (Allow);
 
@@ -218,7 +219,8 @@ is
       --  A copy of the designated value, as SPARK understands copies: if
       --  Object is subject to ownership, Copy has to duplicate what it owns.
 
-   package Copy_Operations with Always_Terminates
+   package Copy_Operations
+   with Always_Terminates
    is
 
       function Create_Copy (O : Object) return Pointer

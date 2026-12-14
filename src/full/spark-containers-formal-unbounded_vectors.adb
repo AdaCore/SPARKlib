@@ -12,7 +12,7 @@ with System;
 use type System.Address;
 
 package body SPARK.Containers.Formal.Unbounded_Vectors
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
    use type Element_Array_Access;
 
@@ -377,7 +377,7 @@ is
    ---------------------
 
    package body Generic_Sorting
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       package Sorting is new Ops.Generic_Sorting ("<");

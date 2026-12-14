@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Conversions.Access_Conversions
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    ---------------------------------
@@ -13,7 +13,7 @@ is
    ---------------------------------
 
    package body Access_Constant_Conversions
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       -----------------------------
@@ -46,7 +46,7 @@ is
    -----------------------------------------------------
 
    package body Access_Constant_Conversions_Potentially_Invalid
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       -----------------------------
@@ -79,7 +79,7 @@ is
    ---------------------------------
 
    package body Access_Variable_Conversions
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       --------------------
@@ -128,7 +128,7 @@ is
    -----------------------------------------------------
 
    package body Access_Variable_Conversions_Potentially_Invalid
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       --------------------

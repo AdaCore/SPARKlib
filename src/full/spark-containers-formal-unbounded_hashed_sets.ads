@@ -60,9 +60,8 @@ generic
      procedure Hash_Equivalent (X, Y : Element_Type) is null
      with Ghost => Static;
 
-package SPARK.Containers.Formal.Unbounded_Hashed_Sets with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Containers.Formal.Unbounded_Hashed_Sets
+with SPARK_Mode, Always_Terminates
 is
    pragma Annotate (CodePeer, Skip_Analysis);
 
@@ -103,7 +102,7 @@ is
    pragma Unevaluated_Use_Of_Old (Allow);
 
    package Formal_Model
-     with Ghost => SPARKlib_Logic
+   with Ghost => SPARKlib_Logic
    is
 
       --------------------------
@@ -1486,11 +1485,12 @@ is
         procedure Hash_Compatible (X : Element_Type) is null
         with Ghost => Static;
 
-   package Generic_Keys with SPARK_Mode, Always_Terminates
+   package Generic_Keys
+   with SPARK_Mode, Always_Terminates
    is
 
       package Formal_Model
-        with Ghost => SPARKlib_Logic
+      with Ghost => SPARKlib_Logic
       is
 
          --------------------------

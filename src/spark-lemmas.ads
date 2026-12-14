@@ -5,7 +5,7 @@
 --
 
 package SPARK.Lemmas
-  with SPARK_Mode, Pure
+with SPARK_Mode, Pure
 is
 
    --  Constants for floating point arithmetic lemmas

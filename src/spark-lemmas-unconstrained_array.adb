@@ -7,7 +7,7 @@
 with SPARKlib_Config;
 
 package body SPARK.Lemmas.Unconstrained_Array
-  with SPARK_Mode => SPARKlib_Config.Body_Mode
+with SPARK_Mode => SPARKlib_Config.Body_Mode
 is
 
    procedure Lemma_Transitive_Order (Arr : A) is

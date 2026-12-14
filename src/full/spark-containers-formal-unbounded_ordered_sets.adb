@@ -24,7 +24,7 @@ use type System.Address;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Containers.Formal.Unbounded_Ordered_Sets
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    ------------------------------
@@ -1045,7 +1045,7 @@ is
    ------------------
 
    package body Generic_Keys
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       -----------------------

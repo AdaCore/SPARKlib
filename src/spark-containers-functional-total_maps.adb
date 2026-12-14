@@ -7,7 +7,7 @@
 pragma Ada_2022;
 
 package body SPARK.Containers.Functional.Total_Maps
-  with SPARK_Mode => SPARKlib_Config.Body_Mode
+with SPARK_Mode => SPARKlib_Config.Body_Mode
 is
 
    ---------
@@ -307,8 +307,7 @@ is
    -- Lemma_Eq_Extensional --
    --------------------------
 
-   procedure Lemma_Eq_Extensional (Left : Map; Right : Map)
-   is null
+   procedure Lemma_Eq_Extensional (Left : Map; Right : Map) is null
    with SPARK_Mode => Off;
 
    --------------------------

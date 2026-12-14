@@ -21,11 +21,8 @@ generic
    with
      function Big (V : Int) return Big_Integer is <>
      with Ghost => Static;
-package SPARK.Lemmas.Arithmetic with
-    SPARK_Mode,
-    Ghost => Static,
-    Always_Terminates
-is
+package SPARK.Lemmas.Arithmetic
+with SPARK_Mode, Ghost => Static, Always_Terminates is
 
    pragma
      Warnings (Off, "postcondition does not check the outcome of calling");

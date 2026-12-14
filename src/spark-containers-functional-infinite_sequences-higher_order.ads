@@ -8,10 +8,8 @@ pragma Ada_2022;
 with SPARK.Big_Intervals; use SPARK.Big_Intervals;
 
 generic
-package SPARK.Containers.Functional.Infinite_Sequences.Higher_Order with
-    SPARK_Mode,
-    Always_Terminates
-is
+package SPARK.Containers.Functional.Infinite_Sequences.Higher_Order
+with SPARK_Mode, Always_Terminates is
 
    function Create
      (New_Length : Big_Natural;

@@ -5,7 +5,7 @@
 --
 
 package SPARK.Higher_Order
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    generic
@@ -22,7 +22,7 @@ is
       with function F (X : Element_In) return Element_Out;
       --  Function that should be applied to elements of Array_In
 
-     function Map (A : Array_In) return Array_Out
+   function Map (A : Array_In) return Array_Out
    with
      Pre  => (for all I in A'Range => Init_Prop (A (I))),
      Post =>
@@ -44,7 +44,7 @@ is
       with function F (I : Index_Type; X : Element_In) return Element_Out;
       --  Function that should be applied to elements of Array_In
 
-     function Map_I (A : Array_In) return Array_Out
+   function Map_I (A : Array_In) return Array_Out
    with
      Pre  => (for all I in A'Range => Init_Prop (I, A (I))),
      Post =>
@@ -64,7 +64,7 @@ is
       with function F (X : Element) return Element;
       --  Function that should be applied to elements of Array_Type
 
-     procedure Map_Proc (A : in out Array_Type)
+   procedure Map_Proc (A : in out Array_Type)
    with
      Pre  => (for all I in A'Range => Init_Prop (A (I))),
      Post => (for all I in A'Range => A (I) = F (A'Old (I)));
@@ -81,7 +81,7 @@ is
       with function F (I : Index_Type; X : Element) return Element;
       --  Function that should be applied to elements of Array_In
 
-     procedure Map_I_Proc (A : in out Array_Type)
+   procedure Map_I_Proc (A : in out Array_Type)
    with
      Pre  => (for all I in A'Range => Init_Prop (I, A (I))),
      Post => (for all I in A'Range => A (I) = F (I, A'Old (I)));

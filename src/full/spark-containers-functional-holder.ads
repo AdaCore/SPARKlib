@@ -13,7 +13,8 @@ private with Ada.Finalization;
 private generic
    type Element_Type (<>) is private;
 
-package SPARK.Containers.Functional.Holder with SPARK_Mode => Off
+package SPARK.Containers.Functional.Holder
+with SPARK_Mode => Off
 is
 
    type Element_Access is access all Element_Type;

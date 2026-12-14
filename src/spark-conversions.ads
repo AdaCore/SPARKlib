@@ -5,6 +5,6 @@
 --
 
 package SPARK.Conversions
-  with SPARK_Mode, Pure
+with SPARK_Mode, Pure
 is
 end SPARK.Conversions;

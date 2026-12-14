@@ -33,9 +33,8 @@ generic
      procedure Eq_Transitive (X, Y, Z : Element_Type) is null
      with Ghost => Static;
 
-package SPARK.Containers.Formal.Unbounded_Vectors with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Containers.Formal.Unbounded_Vectors
+with SPARK_Mode, Always_Terminates
 is
    pragma Annotate (CodePeer, Skip_Analysis);
 
@@ -100,7 +99,7 @@ is
    pragma Unevaluated_Use_Of_Old (Allow);
 
    package Formal_Model
-     with Ghost => SPARKlib_Logic
+   with Ghost => SPARKlib_Logic
    is
 
       --  Convert Capacity_Range to Big_Integer
@@ -1001,10 +1000,11 @@ is
       with
         procedure Lt_Order (X, Y, Z : Element_Type) is null
         with Ghost => Static;
-   package Generic_Sorting with SPARK_Mode, Always_Terminates is
+   package Generic_Sorting
+   with SPARK_Mode, Always_Terminates is
 
       package Formal_Model
-        with Ghost => SPARKlib_Logic
+      with Ghost => SPARKlib_Logic
       is
 
          --------------------------

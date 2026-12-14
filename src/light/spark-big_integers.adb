@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Big_Integers
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    ------------------------
@@ -13,7 +13,7 @@ is
    ------------------------
 
    package body Signed_Conversions
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       ----------------------
@@ -41,7 +41,7 @@ is
    --------------------------
 
    package body Unsigned_Conversions
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       ----------------------

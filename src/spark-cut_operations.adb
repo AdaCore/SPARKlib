@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Cut_Operations
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    function By (Consequence, Premise : Boolean) return Boolean

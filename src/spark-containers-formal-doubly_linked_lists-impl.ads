@@ -33,10 +33,8 @@ with SPARK.Containers.Formal.Impl.Address_Space;
 with SPARK.Containers.Types; use SPARK.Containers.Types;
 
 private generic
-package SPARK.Containers.Formal.Doubly_Linked_Lists.Impl with
-    SPARK_Mode,
-    Always_Terminates
-is
+package SPARK.Containers.Formal.Doubly_Linked_Lists.Impl
+with SPARK_Mode, Always_Terminates is
 
    use SPARK.Containers.Formal.Impl.Address_Space;
 
@@ -148,7 +146,7 @@ is
    --  The shared predicate for adding exactly E to S1
 
    package List_Model
-     with Ghost => SPARKlib_Logic
+   with Ghost => SPARKlib_Logic
    is
 
       generic
@@ -825,7 +823,8 @@ is
 
    generic
       with function "<" (Left, Right : Element_Type) return Boolean is <>;
-   package Generic_Sorting with SPARK_Mode, Always_Terminates is
+   package Generic_Sorting
+   with SPARK_Mode, Always_Terminates is
 
       function Is_Sorted (Container : List) return Boolean
       with Global => null, Pre => (Static => Structural_Invariant (Container));

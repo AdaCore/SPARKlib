@@ -14,7 +14,7 @@
 with SPARK.Containers.Types; use SPARK.Containers.Types;
 
 private package SPARK.Containers.Stable_Sorting
-  with SPARK_Mode => On
+with SPARK_Mode => On
 is
    pragma Pure;
 

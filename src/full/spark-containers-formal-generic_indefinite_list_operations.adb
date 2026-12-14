@@ -9,7 +9,7 @@ pragma Ada_2022;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Containers.Formal.Generic_Indefinite_List_Operations
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    -------------------

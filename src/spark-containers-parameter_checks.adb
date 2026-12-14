@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Containers.Parameter_Checks
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    ------------------------
@@ -73,7 +73,9 @@ is
       -- Logical_Eq --
       ----------------
 
-      function Logical_Eq (X, Y : T) return Boolean with SPARK_Mode => Off is
+      function Logical_Eq (X, Y : T) return Boolean
+      with SPARK_Mode => Off
+      is
          pragma Unreferenced (X, Y);
       begin
          return (raise Program_Error);

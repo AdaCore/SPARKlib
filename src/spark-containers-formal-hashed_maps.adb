@@ -14,7 +14,7 @@ with System;
 use type System.Address;
 
 package body SPARK.Containers.Formal.Hashed_Maps
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    -----------------------

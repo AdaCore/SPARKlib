@@ -9,7 +9,7 @@ pragma Ada_2022;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Containers.Functional.Holder
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    ------------

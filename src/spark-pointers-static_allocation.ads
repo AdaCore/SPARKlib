@@ -24,11 +24,12 @@ generic
      function Create_Object return Object
      with Pre => True;
 
-package SPARK.Pointers.Static_Allocation with
-    SPARK_Mode,
-    Initializes       => P,
-    Initial_Condition =>
-      (Static => P /= null and then Object_Logic_Equal (P.all, Create_Object))
+package SPARK.Pointers.Static_Allocation
+with
+  SPARK_Mode,
+  Initializes       => P,
+  Initial_Condition =>
+    (Static => P /= null and then Object_Logic_Equal (P.all, Create_Object))
 is
    pragma Elaborate_Body;
 

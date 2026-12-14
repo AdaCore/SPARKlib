@@ -5,6 +5,6 @@
 --
 
 package body SPARK.Pointers
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 end SPARK.Pointers;

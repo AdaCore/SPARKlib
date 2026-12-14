@@ -9,7 +9,7 @@ pragma Ada_2022;
 with System;
 
 package body SPARK.Containers.Formal.Trees
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
    use type System.Address;
 

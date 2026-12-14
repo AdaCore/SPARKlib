@@ -9,7 +9,7 @@ pragma Ada_2022;
 with SPARK.Containers.Formal.Vectors.Impl;
 
 package body SPARK.Containers.Formal.Vectors
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    package Vector_Impl is new SPARK.Containers.Formal.Vectors.Impl;
@@ -216,7 +216,7 @@ is
    ---------------------
 
    package body Generic_Sorting
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
       package Sorting_Impl is new Vector_Impl.Generic_Sorting ("<");
 

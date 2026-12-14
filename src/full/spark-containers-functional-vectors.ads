@@ -61,7 +61,8 @@ generic
      procedure Equivalent_Elements_Transitive (X, Y, Z : Element_Type) is null
      with Ghost => Static;
 
-package SPARK.Containers.Functional.Vectors with SPARK_Mode, Always_Terminates
+package SPARK.Containers.Functional.Vectors
+with SPARK_Mode, Always_Terminates
 is
 
    subtype Extended_Index is

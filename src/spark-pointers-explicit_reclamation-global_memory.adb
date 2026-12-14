@@ -8,7 +8,7 @@ with Ada.Unchecked_Conversion;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Pointers.Explicit_Reclamation.Global_Memory
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
    use Definitions;
 
@@ -87,7 +87,7 @@ is
    ---------------------
 
    package body Copy_Operations
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       ------------
@@ -121,7 +121,9 @@ is
    -- Create --
    ------------
 
-   procedure Create (X : Input; P : out Pointer) with SPARK_Mode => Off is
+   procedure Create (X : Input; P : out Pointer)
+   with SPARK_Mode => Off
+   is
    begin
       P := Allocate (Create_Object (X));
    end Create;

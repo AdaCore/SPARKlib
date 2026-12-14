@@ -20,7 +20,8 @@ generic
      with Ghost => Static;
    pragma Warnings (On, "unused variable ""X""");
 
-package SPARK.Pointers.Poisoned.Views with SPARK_Mode, Always_Terminates
+package SPARK.Pointers.Poisoned.Views
+with SPARK_Mode, Always_Terminates
 is
    pragma Unevaluated_Use_Of_Old (Allow);
 

@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Pointers.Poisoned.Pointers.Array_Operations
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    ----------

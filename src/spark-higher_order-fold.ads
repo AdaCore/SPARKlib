@@ -7,7 +7,7 @@
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 
 package SPARK.Higher_Order.Fold
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    generic
@@ -29,7 +29,8 @@ is
       with function F (X : Element_In; I : Element_Out) return Element_Out;
       --  Function that should be applied to elements of Array_Type
 
-   package Fold_Left_Acc with Always_Terminates
+   package Fold_Left_Acc
+   with Always_Terminates
    is
 
       procedure Prove_Ind (A : Array_Type; X : Element_Out; I : Index_Type)
@@ -85,7 +86,8 @@ is
       with function F (X : Element_In; I : Element_Out) return Element_Out;
       --  Function that should be applied to elements of Array_Type
 
-   package Fold_Left with Always_Terminates
+   package Fold_Left
+   with Always_Terminates
    is
 
       package Acc is new
@@ -127,7 +129,8 @@ is
           (X : Element_In; K : Index_Type; I : Element_Out) return Element_Out;
       --  Function that should be applied to elements of Array_Type
 
-   package Fold_Left_I_Acc with Always_Terminates
+   package Fold_Left_I_Acc
+   with Always_Terminates
    is
 
       procedure Prove_Ind (A : Array_Type; X : Element_Out; I : Index_Type)
@@ -186,7 +189,8 @@ is
           (X : Element_In; K : Index_Type; I : Element_Out) return Element_Out;
       --  Function that should be applied to elements of Array_Type
 
-   package Fold_Left_I with Always_Terminates
+   package Fold_Left_I
+   with Always_Terminates
    is
 
       package Acc is new
@@ -226,7 +230,8 @@ is
       with function F (X : Element_In; I : Element_Out) return Element_Out;
       --  Function that should be applied to elements of Array_Type
 
-   package Fold_Right_Acc with Always_Terminates
+   package Fold_Right_Acc
+   with Always_Terminates
    is
 
       procedure Prove_Ind (A : Array_Type; X : Element_Out; I : Index_Type)
@@ -282,7 +287,8 @@ is
       with function F (X : Element_In; I : Element_Out) return Element_Out;
       --  Function that should be applied to elements of Array_Type
 
-   package Fold_Right with Always_Terminates
+   package Fold_Right
+   with Always_Terminates
    is
 
       package Acc is new
@@ -319,7 +325,8 @@ is
 
       with function Value (X : Element_In) return Element_Out;
       --  Sum the value of each element
-   package Sum with Always_Terminates is
+   package Sum
+   with Always_Terminates is
 
       function "+" (Left, Right : Element_Out) return Element_Out
       is (Add (Left, Right))
@@ -340,7 +347,7 @@ is
       --  Axiom: Zero is 0
 
       package Big_Integer_Sum
-        with Ghost
+      with Ghost
       is
          package Index_Conv is new Signed_Conversions (Index_Type);
          function To_Big_I (X : Index_Type) return Big_Integer
@@ -432,7 +439,8 @@ is
       with function Choose (X : Element) return Boolean;
       --  Count the number of elements for which Choose return True
 
-   package Count with Always_Terminates
+   package Count
+   with Always_Terminates
    is
 
       function In_Range
@@ -514,7 +522,8 @@ is
       with function F (X : Element_In; I : Element_Out) return Element_Out;
       --  Function that should be applied to elements of Array_Type
 
-   package Fold_2_Acc with Always_Terminates
+   package Fold_2_Acc
+   with Always_Terminates
    is
 
       procedure Prove_Ind_Col
@@ -611,7 +620,8 @@ is
       with function F (X : Element_In; I : Element_Out) return Element_Out;
       --  Function that should be applied to elements of Array_Type
 
-   package Fold_2 with Always_Terminates
+   package Fold_2
+   with Always_Terminates
    is
 
       package Acc is new
@@ -657,7 +667,8 @@ is
 
       with function Value (X : Element_In) return Element_Out;
       --  Sum the value of each element
-   package Sum_2 with Always_Terminates is
+   package Sum_2
+   with Always_Terminates is
 
       function "+" (Left, Right : Element_Out) return Element_Out
       is (Add (Left, Right))
@@ -678,7 +689,7 @@ is
       --  Axiom: Zero is 0
 
       package Big_Integer_Sum
-        with Ghost
+      with Ghost
       is
          package Index_Conv_1 is new Signed_Conversions (Index_1);
          function To_Big_1 (X : Index_1) return Big_Integer
@@ -799,7 +810,8 @@ is
       with function Choose (X : Element) return Boolean;
       --  Count the number of elements for which Choose return True
 
-   package Count_2 with Always_Terminates
+   package Count_2
+   with Always_Terminates
    is
 
       function In_Range

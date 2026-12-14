@@ -9,7 +9,7 @@ pragma Ada_2022;
 with SPARK.Containers.Formal.Generic_List_Operations;
 
 package body SPARK.Containers.Formal.Doubly_Linked_Lists.Impl
-  with SPARK_Mode => On
+with SPARK_Mode => On
 is
 
    package Address_Comparisons is new

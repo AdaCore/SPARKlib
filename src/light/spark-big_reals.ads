@@ -17,7 +17,7 @@ with Ada.Numerics.Big_Numbers; use Ada.Numerics.Big_Numbers;
 with SPARK.Big_Integers;
 
 package SPARK.Big_Reals
-  with SPARK_Mode, Ghost => SPARKlib_Logic, Always_Terminates
+with SPARK_Mode, Ghost => SPARKlib_Logic, Always_Terminates
 is
 
    type Big_Real is private with Real_Literal => From_Universal_Image;

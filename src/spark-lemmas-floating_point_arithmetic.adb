@@ -7,7 +7,7 @@
 with SPARKlib_Config;
 
 package body SPARK.Lemmas.Floating_Point_Arithmetic
-  with SPARK_Mode => SPARKlib_Config.Body_Mode
+with SPARK_Mode => SPARKlib_Config.Body_Mode
 is
    procedure Lemma_Add_Is_Monotonic (Val1 : Fl; Val2 : Fl; Val3 : Fl) is null;
 

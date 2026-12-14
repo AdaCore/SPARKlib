@@ -11,7 +11,7 @@ with System;
 use type System.Address;
 
 package body SPARK.Containers.Formal.Unbounded_Doubly_Linked_Lists
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
    use type Cells.Pointer;
    use type Node_Array_Access;
@@ -555,7 +555,7 @@ is
    ---------------------
 
    package body Generic_Sorting
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
       package Sorting_Ops is new Ops.Generic_Sorting ("<");
       package Sorting_Model is new List_Model.Generic_Sorting ("<");

@@ -8,7 +8,7 @@ with Ada.Unchecked_Conversion;
 with Ada.Unchecked_Deallocation;
 
 package body SPARK.Pointers.Auto_Reclaimed.Global_Memory
-  with SPARK_Mode => Off, Refined_State => (Memory => null)
+with SPARK_Mode => Off, Refined_State => (Memory => null)
 is
 
    use Definitions;
@@ -20,7 +20,7 @@ is
    ---------------------
 
    package body Copy_Operations
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       ------------
@@ -63,7 +63,9 @@ is
    -- Create --
    ------------
 
-   procedure Create (X : Input; P : out Pointer) with SPARK_Mode => Off is
+   procedure Create (X : Input; P : out Pointer)
+   with SPARK_Mode => Off
+   is
    begin
       Create_Cell (P, new Object'(Create_Object (X)));
    end Create;
@@ -127,7 +129,7 @@ is
    -----------------------
 
    package body Handle_Operations
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       ---------
@@ -262,7 +264,7 @@ is
       ---------------------------
 
       package body Witnessed_Conversions
-        with SPARK_Mode => Off
+      with SPARK_Mode => Off
       is
 
          --------------------

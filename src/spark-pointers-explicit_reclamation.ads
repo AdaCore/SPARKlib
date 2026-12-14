@@ -5,7 +5,7 @@
 --
 
 package SPARK.Pointers.Explicit_Reclamation
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    --  Pointers with aliasing over an explicitly modelled memory. A cell stays

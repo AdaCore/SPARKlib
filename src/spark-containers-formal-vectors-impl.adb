@@ -7,7 +7,7 @@
 pragma Ada_2022;
 
 package body SPARK.Containers.Formal.Vectors.Impl
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    package Address_Comparisons is new

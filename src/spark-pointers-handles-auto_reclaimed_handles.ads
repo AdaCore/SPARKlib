@@ -17,7 +17,7 @@ pragma Extensions_Allowed (On);
 private with SPARK.Pointers.Ref_Counting;
 
 package SPARK.Pointers.Handles.Auto_Reclaimed_Handles
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    generic
@@ -38,7 +38,7 @@ is
       --  user code.
 
       package Link_Utilities
-        with SPARK_Mode => Off
+      with SPARK_Mode => Off
       is
 
          type Data_Placeholder is null record;
@@ -109,7 +109,7 @@ is
       --  user code.
 
       package Link_Utilities
-        with SPARK_Mode => Off
+      with SPARK_Mode => Off
       is
 
          type Data_Placeholder is null record;

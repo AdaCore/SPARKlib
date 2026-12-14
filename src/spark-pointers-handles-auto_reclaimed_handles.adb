@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Pointers.Handles.Auto_Reclaimed_Handles
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
 
    -----------------------
@@ -13,7 +13,7 @@ is
    -----------------------
 
    package body With_Weak_Handles
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       -------------
@@ -31,7 +31,7 @@ is
       --------------------
 
       package body Link_Utilities
-        with SPARK_Mode => Off
+      with SPARK_Mode => Off
       is
          use type Ref_Counted_Data.Dual_Count_And_Data_Access;
 
@@ -93,7 +93,7 @@ is
    --------------------------
 
    package body Without_Weak_Handles
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       -------------
@@ -111,7 +111,7 @@ is
       --------------------
 
       package body Link_Utilities
-        with SPARK_Mode => Off
+      with SPARK_Mode => Off
       is
 
          -----------------------

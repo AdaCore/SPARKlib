@@ -5,7 +5,7 @@
 --
 
 package SPARK.Pointers.Auto_Reclaimed
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    --  Pointers whose designated data is reference counted and reclaimed

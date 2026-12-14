@@ -5,7 +5,7 @@
 --
 
 package body SPARK.Strings.Unicode.UTF_8
-  with SPARK_Mode => SPARKlib_Config.Body_Mode
+with SPARK_Mode => SPARKlib_Config.Body_Mode
 is
 
    --  Recursive ghost functions provide inductive definitions for the proofs.

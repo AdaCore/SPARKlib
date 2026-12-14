@@ -108,9 +108,8 @@ private generic
    --  reclaimed so that no element is designated twice and the hole can be
    --  filled without leaking.
 
-package SPARK.Containers.Formal.Generic_Vector_Operations with
-    SPARK_Mode,
-    Always_Terminates
+package SPARK.Containers.Formal.Generic_Vector_Operations
+with SPARK_Mode, Always_Terminates
 is
    function Valid_Elements
      (E : Elements_Array; Last : Extended_Index) return Boolean
@@ -139,7 +138,8 @@ is
            others       => <>)
         with Ghost => SPARKlib_Logic;
       --!format on
-   package Generic_Model with Ghost => SPARKlib_Logic is
+   package Generic_Model
+   with Ghost => SPARKlib_Logic is
       function M_Elements_In_Union
         (Container, Left, Right : M.Sequence) return Boolean
       with Ghost => SPARKlib_Full, Global => null;
@@ -500,7 +500,8 @@ is
 
    generic
       with function "<" (Left, Right : Element_Type) return Boolean is <>;
-   package Generic_Sorting with SPARK_Mode, Always_Terminates is
+   package Generic_Sorting
+   with SPARK_Mode, Always_Terminates is
       function Is_Sorted
         (E : Elements_Array; Last : Extended_Index) return Boolean
       with Global => null, Pre => (Static => Valid_Elements (E, Last)), Inline;

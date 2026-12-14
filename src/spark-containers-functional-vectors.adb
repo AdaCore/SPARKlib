@@ -9,7 +9,7 @@ pragma Ada_2022;
 with SPARK.Containers.Types; use SPARK.Containers.Types;
 
 package body SPARK.Containers.Functional.Vectors
-  with SPARK_Mode => Off
+with SPARK_Mode => Off
 is
    use Containers;
 

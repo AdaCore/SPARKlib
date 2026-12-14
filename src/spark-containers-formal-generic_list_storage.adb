@@ -7,7 +7,7 @@
 pragma Ada_2022;
 
 package body SPARK.Containers.Formal.Generic_List_Storage
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    ----------------------

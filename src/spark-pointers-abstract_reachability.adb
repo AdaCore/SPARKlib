@@ -7,7 +7,7 @@
 with SPARKlib_Config;
 
 package body SPARK.Pointers.Abstract_Reachability
-  with SPARK_Mode => SPARKlib_Config.Body_Mode
+with SPARK_Mode => SPARKlib_Config.Body_Mode
 is
 
    --  Local functions

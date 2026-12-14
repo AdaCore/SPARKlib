@@ -5,7 +5,7 @@
 --
 
 package SPARK.Pointers.Poisoned
-  with SPARK_Mode
+with SPARK_Mode
 is
 
    --  Pointers with a poisoned value, representing a value that has been

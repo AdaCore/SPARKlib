@@ -42,7 +42,8 @@ generic
    --  or pulled into the proof context for the verification of specific
    --  subprograms by calling the Disclose_* functions or procedures.
 
-package SPARK.Higher_Order.Reachability with SPARK_Mode, Always_Terminates
+package SPARK.Higher_Order.Reachability
+with SPARK_Mode, Always_Terminates
 is
 
    pragma Assert (No_Index not in Index_Type);
