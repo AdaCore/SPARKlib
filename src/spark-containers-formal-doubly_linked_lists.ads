@@ -1968,11 +1968,11 @@ is
 private
    pragma SPARK_Mode (SPARKlib_Config.Body_Mode);
 
-   --  Links and elements are stored separately so that structural snapshots
-   --  contain only links. Both records have Relaxed_Initialization: the
+   --  Nodes keep their links and element holder together. The structural
+   --  model projects only the initialized controls into ghost memory. The
    --  never-used tail need not have initialized links, and only allocated
-   --  nodes need initialized elements. The element is aliased so that
-   --  Reference and Constant_Reference can hand out an access designating it.
+   --  nodes need initialized elements. Aliased elements allow Reference and
+   --  Constant_Reference to return access values designating them.
 
    type Relaxed_Element is record
       V : aliased Element_Type;
@@ -1985,15 +1985,13 @@ private
 
    subtype Node_Type is Storage.Node_Type;
    subtype Node_Array is Storage.Node_Array;
-   subtype Elements_Array is Storage.Elements_Array;
 
    type List (Capacity : Count_Type) is record
-      Free     : Count_Type'Base := -1;
-      Length   : Count_Type := 0;
-      First    : Count_Type := 0;
-      Last     : Count_Type := 0;
-      Nodes    : Node_Array (1 .. Capacity);
-      Elements : Elements_Array (1 .. Capacity);
+      Free   : Count_Type'Base := -1;
+      Length : Count_Type := 0;
+      First  : Count_Type := 0;
+      Last   : Count_Type := 0;
+      Nodes  : Node_Array (1 .. Capacity);
    end record
    with
      Ghost_Predicate =>
@@ -2006,24 +2004,24 @@ private
             (for all I in 1 .. Capacity =>
                (if Free >= 0 or else I <= -(Free + 1)
                 then
-                  Nodes (I).Prev'Initialized
-                  and then Nodes (I).Next'Initialized
+                  Nodes (I).Links.Prev'Initialized
+                  and then Nodes (I).Links.Next'Initialized
                   and then
-                    Nodes (I).Prev
+                    Nodes (I).Links.Prev
                     in -1 .. (if Free >= 0 then Capacity else -(Free + 1))
                   and then
-                    Nodes (I).Next
+                    Nodes (I).Links.Next
                     <= (if Free >= 0 then Capacity else -(Free + 1))
                   and then
-                    (if Nodes (I).Prev /= -1
-                     then Elements (I).V'Initialized))));
+                    (if Nodes (I).Links.Prev /= -1
+                     then Nodes (I).Element.V'Initialized))));
    --  The free-list encoding determines which nodes have their Prev/Next
    --  bookkeeping initialized: when Free is non-negative every node has been
    --  touched (the free list is an explicit chain over all cells); when Free
    --  is negative only the nodes below abs Free have been touched (the cells
    --  from abs Free to Capacity are the never-used tail). Among the touched
-   --  nodes, a deallocated one (Prev = -1) has an uninitialized element and an
-   --  allocated one has an initialized element. These cheap structural facts
+   --  nodes, an allocated one has an initialized element; a deallocated one
+   --  (Prev = -1) need not. These cheap structural facts
    --  are carried in a Ghost_Predicate rather than a Type_Invariant: a
    --  Type_Invariant would be nicer (it may be transiently broken inside the
    --  package body and is only re-checked at the package boundary), but

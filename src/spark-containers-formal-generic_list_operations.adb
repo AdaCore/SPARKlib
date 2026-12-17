@@ -5,21 +5,28 @@
 --
 
 pragma Ada_2022;
+pragma Extensions_Allowed (All_Extensions);
 
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 
 package body SPARK.Containers.Formal.Generic_List_Operations
 with SPARK_Mode
 is
+   pragma Unevaluated_Use_Of_Old (Allow);
 
    -----------------------
    -- Local Subprograms --
    -----------------------
 
+   function Allocated (M : Links_Array; I : Count_Type) return Boolean
+   is (I in M'Range and then M (I).Prev /= -1)
+   with Ghost => Static, Pre => (for all N of M => N.Prev'Initialized);
+
    function Allocated
      (Nodes : Node_Array; Free : Count_Type'Base; I : Count_Type)
       return Boolean
-   is ((Free >= 0 or else I <= -(Free + 1)) and then Nodes (I).Prev /= -1)
+   is ((Free >= 0 or else I <= -(Free + 1))
+       and then Nodes (I).Links.Prev /= -1)
    with
      Ghost => Static,
      Pre   => Valid_Links (Nodes, Free) and then I in Nodes'Range;
@@ -36,8 +43,8 @@ is
        and then First in Memory (Nodes, Free)'Range | 0
        and then New_Node in Memory (Nodes, Free)'Range
        and then Count < Nodes'Last
-       and then Nodes (New_Node).Prev'Initialized
-       and then Nodes (New_Node).Next'Initialized
+       and then Nodes (New_Node).Links.Prev'Initialized
+       and then Nodes (New_Node).Links.Next'Initialized
        and then
          not Memory_Index_Sets.Contains
                (Active_Set (Nodes, Free, First), New_Node)
@@ -51,23 +58,21 @@ is
        and then Covered (Nodes, Free, First, New_Node))
    with Ghost => Static;
 
-   function Limbo_State
+   function Initialized_Limbo_State
      (Nodes    : Node_Array;
-      Elements : Elements_Array;
       Free     : Count_Type'Base;
       First    : Count_Type;
       Last     : Count_Type;
       New_Node : Count_Type;
       Count    : Count_Type) return Boolean
    is (Limbo_State (Nodes, Free, First, Last, New_Node, Count)
-       and then Valid_Elements (Nodes, Elements, Free, New_Node)
-       and then Is_Initialized (Elements (New_Node)))
+       and then Valid_Elements (Nodes, Free, New_Node)
+       and then Is_Initialized (Nodes (New_Node).Element))
    with Ghost => Static;
    --  New_Node is initialized and detached from both the active and free lists
 
    procedure Allocate
      (Nodes    : in out Node_Array;
-      Elements : in out Elements_Array;
       Free     : in out Count_Type'Base;
       First    : Count_Type;
       Last     : Count_Type;
@@ -79,15 +84,15 @@ is
      Pre    =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count)
-          and then Valid_Elements (Nodes, Elements, Free)
+          and then Valid_Elements (Nodes, Free)
           and then Count < Nodes'Last),
      Post   =>
        (Static =>
-          Limbo_State (Nodes, Elements, Free, First, Last, New_Node, Count)
+          Initialized_Limbo_State (Nodes, Free, First, Last, New_Node, Count)
           and then
             Memory_Index_Sets."="
               (Active_Set (Nodes, Free, First),
-               Active_Set (Nodes'Old, Free'Old, First)));
+               Active_Set (Nodes, Free, First)'Old));
    --  Take a reclaimed cell off the free list and fill its element
 
    procedure Detach_Node
@@ -99,33 +104,40 @@ is
       X      : Count_Type)
    with
      Inline,
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies =>
+       (Nodes (Nodes (X).Links.Next).Links.Prev
+          when Nodes (X).Links.Next in Nodes'Range,
+        Nodes (Nodes (X).Links.Prev).Links.Next
+          when Nodes (X).Links.Prev in Nodes'Range,
+        First,
+        Last,
+        Length),
+     Pre      =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Length)
           and then Length > 0
           and then X in Memory (Nodes, Free)'Range
           and then
             Memory_Index_Sets.Contains (Active_Set (Nodes, Free, First), X)),
-     Post   =>
+     Post     =>
        (Static =>
           Limbo_State (Nodes, Free, First, Last, X, Length)
           and then Length = Length'Old - 1
           and then
             Is_Add
               (Active_Set (Nodes, Free, First),
-               Active_Set (Nodes'Old, Free, First'Old),
+               Active_Set (Nodes, Free, First)'Old,
                X));
    --  Detach an active node without changing its payload or free storage
 
    procedure Free
-     (Nodes    : in out Node_Array;
-      Elements : in out Elements_Array;
-      Free     : in out Count_Type'Base;
-      First    : Count_Type;
-      Last     : Count_Type;
-      Count    : Count_Type;
-      X        : Count_Type)
+     (Nodes : in out Node_Array;
+      Free  : in out Count_Type'Base;
+      First : Count_Type;
+      Last  : Count_Type;
+      Count : Count_Type;
+      X     : Count_Type)
    with
      Global => null,
      Pre    =>
@@ -145,15 +157,15 @@ is
                Memory_Index_Sets.Add (Active_Set (Nodes, Free, First), X))
           and then Free_Count_Correct (Nodes, Free, Count + 1)
           and then Covered (Nodes, Free, First, X)
-          and then Valid_Elements (Nodes, Elements, Free, X)),
+          and then Valid_Elements (Nodes, Free, X)),
      Post   =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count)
-          and then Valid_Elements (Nodes, Elements, Free)
+          and then Valid_Elements (Nodes, Free)
           and then
             Memory_Index_Sets."="
               (Active_Set (Nodes, Free, First),
-               Active_Set (Nodes'Old, Free'Old, First)));
+               Active_Set (Nodes, Free, First)'Old));
    --  Reclaim a detached node and return it to the free store
 
    procedure Insert_First_Node
@@ -165,19 +177,20 @@ is
       Count    : Count_Type)
    with
      Inline,
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies => (Nodes (New_Node).Links, Nodes (First).Links, First),
+     Pre      =>
        (Static =>
           Limbo_State (Nodes, Free, First, Last, New_Node, Count)
           and then Count >= 1
           and then Count < Count_Type'Last),
-     Post   =>
+     Post     =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count + 1)
           and then First = New_Node
           and then
             Is_Add
-              (Active_Set (Nodes'Old, Free, First'Old),
+              (Active_Set (Nodes, Free, First)'Old,
                Active_Set (Nodes, Free, First),
                New_Node));
    --  Link a detached node before the first node of a nonempty list
@@ -192,8 +205,12 @@ is
       Count    : Count_Type)
    with
      Inline,
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies =>
+       (Nodes (New_Node).Links,
+        Nodes (Nodes (Before).Links.Prev).Links.Next,
+        Nodes (Before).Links.Prev),
+     Pre      =>
        (Static =>
           Limbo_State (Nodes, Free, First, Last, New_Node, Count)
           and then Before in Memory (Nodes, Free)'Range
@@ -202,12 +219,12 @@ is
               (Active_Set (Nodes, Free, First), Before)
           and then Before /= First
           and then Count < Count_Type'Last),
-     Post   =>
+     Post     =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count + 1)
           and then
             Is_Add
-              (Active_Set (Nodes'Old, Free, First),
+              (Active_Set (Nodes, Free, First)'Old,
                Active_Set (Nodes, Free, First),
                New_Node));
    --  Link a detached node before an active node other than First
@@ -222,8 +239,19 @@ is
       New_Node : Count_Type)
    with
      Inline,
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies =>
+       (Nodes (New_Node).Links,
+        Nodes (Last).Links.Next when Count > 0 and then Before = 0,
+        Nodes (First).Links when Count > 0 and then Before = First,
+        Nodes (Before).Links.Prev
+          when Count > 0 and then Before /= 0 and then Before /= First,
+        Nodes (Nodes (Before).Links.Prev).Links.Next
+          when Count > 0 and then Before /= 0 and then Before /= First,
+        First,
+        Last,
+        Count),
+     Pre      =>
        (Static =>
           Limbo_State (Nodes, Free, First, Last, New_Node, Count)
           and then
@@ -231,13 +259,13 @@ is
              or else
                Memory_Index_Sets.Contains
                  (Active_Set (Nodes, Free, First), Before))),
-     Post   =>
+     Post     =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count)
           and then Count = Count'Old + 1
           and then
             Is_Add
-              (Active_Set (Nodes'Old, Free, First'Old),
+              (Active_Set (Nodes, Free, First)'Old,
                Active_Set (Nodes, Free, First),
                New_Node));
    --  Link a detached node before Before, or append when Before is zero
@@ -251,26 +279,26 @@ is
       Count    : Count_Type)
    with
      Inline,
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies => (Nodes (New_Node).Links, Nodes (Last).Links.Next, Last),
+     Pre      =>
        (Static =>
           Limbo_State (Nodes, Free, First, Last, New_Node, Count)
           and then Count >= 1
           and then Count < Count_Type'Last),
-     Post   =>
+     Post     =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count + 1)
           and then Last = New_Node
           and then
             Is_Add
-              (Active_Set (Nodes'Old, Free, First),
+              (Active_Set (Nodes, Free, First)'Old,
                Active_Set (Nodes, Free, First),
                New_Node));
    --  Link a detached node after the last node of a nonempty list
 
    procedure Insert_Moved
      (Nodes       : in out Node_Array;
-      Elements    : in out Elements_Array;
       Free        : in out Count_Type'Base;
       First       : in out Count_Type;
       Last        : in out Count_Type;
@@ -284,7 +312,7 @@ is
      Pre    =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Length)
-          and then Valid_Elements (Nodes, Elements, Free)
+          and then Valid_Elements (Nodes, Free)
           and then Length < Nodes'Last
           and then
             (Before = 0
@@ -295,7 +323,7 @@ is
      Post   =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Length)
-          and then Valid_Elements (Nodes, Elements, Free)
+          and then Valid_Elements (Nodes, Free)
           and then Length = Length'Old + 1
           and then
             (Before = 0
@@ -329,13 +357,20 @@ is
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count)
           and then
+            (for all I in Nodes'Range =>
+               Is_Initialized (Nodes (I).Element)
+               = Is_Initialized (Ghost_Copy (Nodes)'Old (I).Element)
+               and then
+                 Is_Reclaimed (Nodes (I).Element)
+                 = Is_Reclaimed (Ghost_Copy (Nodes)'Old (I).Element))
+          and then
             Memory_Index_Sets."="
               (Active_Set (Nodes, Free, First),
-               Active_Set (Nodes'Old, Free'Old, First))
+               Active_Set (Nodes, Free, First)'Old)
           and then
             (for all I in Nodes'Range =>
                Allocated (Nodes, Free, I)
-               = (I /= X and then Allocated (Nodes'Old, Free'Old, I))));
+               = (I /= X and then Allocated (Memory (Nodes, Free)'Old, I))));
    --  Return a detached node to free storage without touching its payload
 
    procedure Reserve_Node
@@ -347,24 +382,25 @@ is
       New_Node : Count_Type)
    with
      Inline,
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies => (Nodes (New_Node).Links, Free),
+     Pre      =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count)
           and then Count < Nodes'Last
           and then New_Node = (if Free >= 0 then Free else -Free)),
-     Post   =>
+     Post     =>
        (Static =>
           Limbo_State (Nodes, Free, First, Last, New_Node, Count)
           and then
             Memory_Index_Sets."="
               (Active_Set (Nodes, Free, First),
-               Active_Set (Nodes'Old, Free'Old, First))
-          and then not Allocated (Nodes'Old, Free'Old, New_Node)
+               Active_Set (Nodes, Free, First)'Old)
+          and then not Allocated (Memory (Nodes, Free)'Old, New_Node)
           and then
             (for all I in Nodes'Range =>
                Allocated (Nodes, Free, I)
-               = Allocated (Nodes'Old, Free'Old, I)));
+               = Allocated (Memory (Nodes, Free)'Old, I)));
    --  Reserve the next free node without touching its payload
 
    procedure Unlink_First_Node
@@ -375,19 +411,23 @@ is
       Count : Count_Type)
    with
      Inline,
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies =>
+       (Nodes (Nodes (First).Links.Next).Links.Prev
+          when Nodes (First).Links.Next in Nodes'Range,
+        First),
+     Pre      =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count)
           and then Count >= 2),
-     Post   =>
+     Post     =>
        (Static =>
           Limbo_State (Nodes, Free, First, Last, First'Old, Count - 1)
           and then First'Old in Memory (Nodes, Free)'Range
           and then
             Is_Add
               (Active_Set (Nodes, Free, First),
-               Active_Set (Nodes'Old, Free, First'Old),
+               Active_Set (Nodes, Free, First)'Old,
                First'Old));
    --  Detach the head of a list with at least two nodes, preserving the count
 
@@ -400,8 +440,13 @@ is
       X     : Count_Type)
    with
      Inline,
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies =>
+       (Nodes (Nodes (X).Links.Next).Links.Prev
+          when Nodes (X).Links.Next in Nodes'Range,
+        Nodes (Nodes (X).Links.Prev).Links.Next
+          when Nodes (X).Links.Prev in Nodes'Range),
+     Pre      =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count)
           and then X in Nodes'Range
@@ -409,14 +454,14 @@ is
             Memory_Index_Sets.Contains (Active_Set (Nodes, Free, First), X)
           and then X /= First
           and then X /= Last),
-     Post   =>
+     Post     =>
        (Static =>
           Limbo_State (Nodes, Free, First, Last, X, Count - 1)
           and then X in Memory (Nodes, Free)'Range
           and then
             Is_Add
               (Active_Set (Nodes, Free, First),
-               Active_Set (Nodes'Old, Free, First),
+               Active_Set (Nodes, Free, First)'Old,
                X));
    --  Detach an interior node, preserving the endpoints and count
 
@@ -428,19 +473,23 @@ is
       Count : Count_Type)
    with
      Inline,
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies =>
+       (Nodes (Nodes (Last).Links.Prev).Links.Next
+          when Nodes (Last).Links.Prev in Nodes'Range,
+        Last),
+     Pre      =>
        (Static =>
           Structural_Invariant (Nodes, Free, First, Last, Count)
           and then Count >= 2),
-     Post   =>
+     Post     =>
        (Static =>
           Limbo_State (Nodes, Free, First, Last, Last'Old, Count - 1)
           and then Last'Old in Memory (Nodes, Free)'Range
           and then
             Is_Add
               (Active_Set (Nodes, Free, First),
-               Active_Set (Nodes'Old, Free, First),
+               Active_Set (Nodes, Free, First)'Old,
                Last'Old));
    --  Detach the tail of a list with at least two nodes, preserving the count
 
@@ -471,20 +520,22 @@ is
 
    procedure Allocate
      (Nodes    : in out Node_Array;
-      Elements : in out Elements_Array;
       Free     : in out Count_Type'Base;
       First    : Count_Type;
       Last     : Count_Type;
       Count    : Count_Type;
       New_Item : Element_Type;
-      New_Node : out Count_Type) is
+      New_Node : out Count_Type)
+   is
+      M_Before : constant Links_Array := Memory (Nodes, Free)
+      with Ghost => Static;
    begin
       New_Node := (if Free >= 0 then Free else -Free);
-      Fill (Elements (New_Node), New_Item);
+      Fill (Nodes (New_Node).Element, New_Item);
+      pragma Assert (Static => Logical_Equal (Memory (Nodes, Free), M_Before));
       Reserve_Node (Nodes, Free, First, Last, Count, New_Node);
 
-      pragma
-        Assert (Static => Valid_Elements (Nodes, Elements, Free, New_Node));
+      pragma Assert (Static => Valid_Elements (Nodes, Free, New_Node));
    end Allocate;
 
    ------------
@@ -492,18 +543,16 @@ is
    ------------
 
    procedure Assign
-     (Target_Nodes    : in out Node_Array;
-      Target_Elements : in out Elements_Array;
-      Target_Free     : in out Count_Type'Base;
-      Target_First    : in out Count_Type;
-      Target_Last     : in out Count_Type;
-      Target_Length   : in out Count_Type;
-      Source_Nodes    : Node_Array;
-      Source_Elements : Elements_Array;
-      Source_Free     : Count_Type'Base;
-      Source_First    : Count_Type;
-      Source_Last     : Count_Type;
-      Source_Length   : Count_Type)
+     (Target_Nodes  : in out Node_Array;
+      Target_Free   : in out Count_Type'Base;
+      Target_First  : in out Count_Type;
+      Target_Last   : in out Count_Type;
+      Target_Length : in out Count_Type;
+      Source_Nodes  : Node_Array;
+      Source_Free   : Count_Type'Base;
+      Source_First  : Count_Type;
+      Source_Last   : Count_Type;
+      Source_Length : Count_Type)
    is
       N        : Node_Array renames Source_Nodes;
       J        : Count_Type;
@@ -511,12 +560,7 @@ is
 
    begin
       Clear
-        (Target_Nodes,
-         Target_Elements,
-         Target_Free,
-         Target_First,
-         Target_Last,
-         Target_Length);
+        (Target_Nodes, Target_Free, Target_First, Target_Last, Target_Length);
 
       J := Source_First;
       while J /= 0 loop
@@ -531,8 +575,7 @@ is
                    Target_Length));
          pragma
            Loop_Invariant
-             (Static =>
-                Valid_Elements (Target_Nodes, Target_Elements, Target_Free));
+             (Static => Valid_Elements (Target_Nodes, Target_Free));
          pragma
            Loop_Invariant
              (Static =>
@@ -565,16 +608,15 @@ is
 
          Insert
            (Target_Nodes,
-            Target_Elements,
             Target_Free,
             Target_First,
             Target_Last,
             Target_Length,
             Before   => 0,
-            New_Item => Constant_Access (Source_Elements (J)).all,
+            New_Item => Constant_Access (Source_Nodes (J).Element).all,
             Position => Position,
             Count    => 1);
-         J := N (J).Next;
+         J := N (J).Links.Next;
       end loop;
    end Assign;
 
@@ -583,12 +625,11 @@ is
    -----------
 
    procedure Clear
-     (Nodes    : in out Node_Array;
-      Elements : in out Elements_Array;
-      Free     : in out Count_Type'Base;
-      First    : in out Count_Type;
-      Last     : in out Count_Type;
-      Length   : in out Count_Type)
+     (Nodes  : in out Node_Array;
+      Free   : in out Count_Type'Base;
+      First  : in out Count_Type;
+      Last   : in out Count_Type;
+      Length : in out Count_Type)
    is
       X : Count_Type;
    begin
@@ -601,15 +642,13 @@ is
            Loop_Invariant
              (Static =>
                 Structural_Invariant (Nodes, Free, First, Last, Length));
-         pragma
-           Loop_Invariant (Static => Valid_Elements (Nodes, Elements, Free));
+         pragma Loop_Invariant (Static => Valid_Elements (Nodes, Free));
          pragma Loop_Variant (Static => (Decreases => Length));
 
          X := First;
          Unlink_First_Node (Nodes, Free, First, Last, Length);
          Length := Length - 1;
-         Generic_List_Operations.Free
-           (Nodes, Elements, Free, First, Last, Length, X);
+         Generic_List_Operations.Free (Nodes, Free, First, Last, Length, X);
       end loop;
 
       --  Exactly one active node is left; drop it
@@ -617,8 +656,7 @@ is
       X := First;
       Unlink_Sole_Node (Nodes, Free, First, Last, Length);
       Length := 0;
-      Generic_List_Operations.Free
-        (Nodes, Elements, Free, First, Last, Length, X);
+      Generic_List_Operations.Free (Nodes, Free, First, Last, Length, X);
    end Clear;
 
    ----------
@@ -626,18 +664,16 @@ is
    ----------
 
    procedure Copy
-     (Target_Nodes    : in out Node_Array;
-      Target_Elements : in out Elements_Array;
-      Target_Free     : in out Count_Type'Base;
-      Target_First    : out Count_Type;
-      Target_Last     : out Count_Type;
-      Target_Length   : out Count_Type;
-      Source_Nodes    : Node_Array;
-      Source_Elements : Elements_Array;
-      Source_Free     : Count_Type'Base;
-      Source_First    : Count_Type;
-      Source_Last     : Count_Type;
-      Source_Length   : Count_Type)
+     (Target_Nodes  : in out Node_Array;
+      Target_Free   : in out Count_Type'Base;
+      Target_First  : out Count_Type;
+      Target_Last   : out Count_Type;
+      Target_Length : out Count_Type;
+      Source_Nodes  : Node_Array;
+      Source_Free   : Count_Type'Base;
+      Source_First  : Count_Type;
+      Source_Last   : Count_Type;
+      Source_Length : Count_Type)
    is
 
       procedure Rebuild_Free_List
@@ -652,15 +688,17 @@ is
           and then Cont in 0 .. Base - 1
           and then Is_Acyclic (Cont, Memory (Nodes, Free))
           and then
-            (for all J in Base .. Nodes'Last - 1 => Nodes (J).Next = J + 1)
-          and then Nodes (Nodes'Last).Next = Cont
-          and then (for all J in Base .. Nodes'Last => Nodes (J).Prev = -1)
+            (for all J in Base .. Nodes'Last - 1 =>
+               Nodes (J).Links.Next = J + 1)
+          and then Nodes (Nodes'Last).Links.Next = Cont
+          and then
+            (for all J in Base .. Nodes'Last => Nodes (J).Links.Prev = -1)
           and then
             (for all I of Reachable_Set (Cont, Memory (Nodes, Free)) =>
                I <= Base - 1)
           and then
             (for all I of Reachable_Set (Cont, Memory (Nodes, Free)) =>
-               Nodes (I).Prev = -1),
+               Nodes (I).Links.Prev = -1),
         Post  =>
           Is_Acyclic (Base, Memory (Nodes, Free))
           and then
@@ -671,7 +709,7 @@ is
                    (Reachable_Set (Cont, Memory (Nodes, Free)), I))
           and then
             (for all I of Reachable_Set (Base, Memory (Nodes, Free)) =>
-               Nodes (I).Prev = -1)
+               Nodes (I).Links.Prev = -1)
           and then
             (for all I in Base .. Nodes'Last =>
                Memory_Index_Sets.Contains
@@ -696,7 +734,7 @@ is
       procedure Rebuild_Free_List
         (Nodes : Node_Array; Free : Count_Type'Base; Base, Cont : Count_Type)
       is
-         M : constant Nodes_Type_Base := Memory (Nodes, Free)
+         M : constant Links_Array := Memory (Nodes, Free)
          with Ghost => Static;
       begin
          for J in reverse Base .. Nodes'Last loop
@@ -715,7 +753,8 @@ is
             pragma
               Loop_Invariant
                 (Static =>
-                   (for all I of Reachable_Set (J, M) => Nodes (I).Prev = -1));
+                   (for all I of Reachable_Set (J, M) =>
+                      Nodes (I).Links.Prev = -1));
             pragma
               Loop_Invariant
                 (Static =>
@@ -736,15 +775,18 @@ is
       end Rebuild_Free_List;
 
    begin
-      --  Copy slices so the untouched source tail is carried without reading
-      --  uninitialized scalar fields. The storage actual copies each payload.
+      --  Copy the source range through the storage actual, preserving its
+      --  initialized controls and copying its live payloads.
 
-      Target_Nodes (1 .. Source_Nodes'Last) := Source_Nodes;
-      Copy_Elements
-        (Target_Elements (1 .. Source_Nodes'Last),
-         Source_Elements,
-         Source_Nodes,
-         Source_Free);
+      Copy_Nodes
+        (Target_Nodes (1 .. Source_Nodes'Last), Source_Nodes, Source_Free);
+
+      pragma
+        Assert
+          (Static =>
+             (for all K in Memory (Source_Nodes, Source_Free)'Range =>
+                Target_Nodes (K).Links
+                = Memory (Source_Nodes, Source_Free) (K)));
 
       Target_Length := Source_Length;
       Target_First := Source_First;
@@ -762,8 +804,8 @@ is
          --  Initialize the extra free cells before publishing their head.
 
          for N in Source_Nodes'Last + 1 .. Target_Nodes'Last loop
-            Target_Nodes (N).Prev := -1;
-            Target_Nodes (N).Next :=
+            Target_Nodes (N).Links.Prev := -1;
+            Target_Nodes (N).Links.Next :=
               (if N = Target_Nodes'Last then Source_Free else N + 1);
 
             pragma
@@ -771,12 +813,17 @@ is
             pragma
               Loop_Invariant
                 (Static =>
+                   (for all K in Source_Nodes'Range =>
+                      Target_Nodes (K).Links = Source_Nodes (K).Links));
+            pragma
+              Loop_Invariant
+                (Static =>
                    (for all K in Source_Nodes'Last + 1 .. N =>
-                      Target_Nodes (K).Prev'Initialized
-                      and then Target_Nodes (K).Next'Initialized
-                      and then Target_Nodes (K).Prev = -1
+                      Target_Nodes (K).Links.Prev'Initialized
+                      and then Target_Nodes (K).Links.Next'Initialized
+                      and then Target_Nodes (K).Links.Prev = -1
                       and then
-                        Target_Nodes (K).Next
+                        Target_Nodes (K).Links.Next
                         = (if K = Target_Nodes'Last
                            then Source_Free
                            else K + 1)));
@@ -817,22 +864,19 @@ is
    ------------
 
    procedure Delete
-     (Nodes    : in out Node_Array;
-      Elements : in out Elements_Array;
-      Free     : in out Count_Type'Base;
-      First    : in out Count_Type;
-      Last     : in out Count_Type;
-      Length   : in out Count_Type;
-      X        : Count_Type) is
+     (Nodes  : in out Node_Array;
+      Free   : in out Count_Type'Base;
+      First  : in out Count_Type;
+      Last   : in out Count_Type;
+      Length : in out Count_Type;
+      X      : Count_Type) is
    begin
       Detach_Node (Nodes, Free, First, Last, Length, X);
-      Generic_List_Operations.Free
-        (Nodes, Elements, Free, First, Last, Length, X);
+      Generic_List_Operations.Free (Nodes, Free, First, Last, Length, X);
    end Delete;
 
    procedure Delete
      (Nodes    : in out Node_Array;
-      Elements : in out Elements_Array;
       Free     : in out Count_Type'Base;
       First    : in out Count_Type;
       Last     : in out Count_Type;
@@ -843,7 +887,7 @@ is
       X : Count_Type;
    begin
       if Position = First then
-         Delete_First (Nodes, Elements, Free, First, Last, Length, Count);
+         Delete_First (Nodes, Free, First, Last, Length, Count);
          Position := 0;
          return;
       end if;
@@ -858,8 +902,7 @@ is
            Loop_Invariant
              (Static =>
                 Structural_Invariant (Nodes, Free, First, Last, Length));
-         pragma
-           Loop_Invariant (Static => Valid_Elements (Nodes, Elements, Free));
+         pragma Loop_Invariant (Static => Valid_Elements (Nodes, Free));
          pragma
            Loop_Invariant
              (Static =>
@@ -880,15 +923,14 @@ is
 
             Unlink_Last_Node (Nodes, Free, First, Last, Length);
             Length := Length - 1;
-            Generic_List_Operations.Free
-              (Nodes, Elements, Free, First, Last, Length, X);
+            Generic_List_Operations.Free (Nodes, Free, First, Last, Length, X);
             return;
          end if;
 
          --  Advance before unlinking X; its successor remains active
 
          Lemma_Reachable_Closed_By_Next (First, Memory (Nodes, Free));
-         Position := Nodes (X).Next;
+         Position := Nodes (X).Links.Next;
 
          Lemma_Reachable_Is_Acyclic (First, X, Memory (Nodes, Free));
          Lemma_Reachable_Included (First, X, Memory (Nodes, Free));
@@ -903,8 +945,7 @@ is
 
          Unlink_Interior_Node (Nodes, Free, First, Last, Length, X);
          Length := Length - 1;
-         Generic_List_Operations.Free
-           (Nodes, Elements, Free, First, Last, Length, X);
+         Generic_List_Operations.Free (Nodes, Free, First, Last, Length, X);
       end loop;
 
       Position := 0;
@@ -915,18 +956,17 @@ is
    ------------------
 
    procedure Delete_First
-     (Nodes    : in out Node_Array;
-      Elements : in out Elements_Array;
-      Free     : in out Count_Type'Base;
-      First    : in out Count_Type;
-      Last     : in out Count_Type;
-      Length   : in out Count_Type;
-      Count    : Count_Type)
+     (Nodes  : in out Node_Array;
+      Free   : in out Count_Type'Base;
+      First  : in out Count_Type;
+      Last   : in out Count_Type;
+      Length : in out Count_Type;
+      Count  : Count_Type)
    is
       X : Count_Type;
    begin
       if Count >= Length then
-         Clear (Nodes, Elements, Free, First, Last, Length);
+         Clear (Nodes, Free, First, Last, Length);
          return;
       end if;
 
@@ -941,15 +981,13 @@ is
            Loop_Invariant
              (Static =>
                 Structural_Invariant (Nodes, Free, First, Last, Length));
-         pragma
-           Loop_Invariant (Static => Valid_Elements (Nodes, Elements, Free));
+         pragma Loop_Invariant (Static => Valid_Elements (Nodes, Free));
          pragma Loop_Invariant (Static => Length >= Count - J + 2);
 
          X := First;
          Unlink_First_Node (Nodes, Free, First, Last, Length);
          Length := Length - 1;
-         Generic_List_Operations.Free
-           (Nodes, Elements, Free, First, Last, Length, X);
+         Generic_List_Operations.Free (Nodes, Free, First, Last, Length, X);
       end loop;
    end Delete_First;
 
@@ -958,18 +996,17 @@ is
    -----------------
 
    procedure Delete_Last
-     (Nodes    : in out Node_Array;
-      Elements : in out Elements_Array;
-      Free     : in out Count_Type'Base;
-      First    : in out Count_Type;
-      Last     : in out Count_Type;
-      Length   : in out Count_Type;
-      Count    : Count_Type)
+     (Nodes  : in out Node_Array;
+      Free   : in out Count_Type'Base;
+      First  : in out Count_Type;
+      Last   : in out Count_Type;
+      Length : in out Count_Type;
+      Count  : Count_Type)
    is
       X : Count_Type;
    begin
       if Count >= Length then
-         Clear (Nodes, Elements, Free, First, Last, Length);
+         Clear (Nodes, Free, First, Last, Length);
          return;
       end if;
 
@@ -984,15 +1021,13 @@ is
            Loop_Invariant
              (Static =>
                 Structural_Invariant (Nodes, Free, First, Last, Length));
-         pragma
-           Loop_Invariant (Static => Valid_Elements (Nodes, Elements, Free));
+         pragma Loop_Invariant (Static => Valid_Elements (Nodes, Free));
          pragma Loop_Invariant (Static => Length >= Count - J + 2);
 
          X := Last;
          Unlink_Last_Node (Nodes, Free, First, Last, Length);
          Length := Length - 1;
-         Generic_List_Operations.Free
-           (Nodes, Elements, Free, First, Last, Length, X);
+         Generic_List_Operations.Free (Nodes, Free, First, Last, Length, X);
       end loop;
    end Delete_Last;
 
@@ -1039,10 +1074,9 @@ is
    -- Element --
    -------------
 
-   function Element
-     (Elements : Elements_Array; X : Count_Type) return Element_Type is
+   function Element (Nodes : Node_Array; X : Count_Type) return Element_Type is
    begin
-      return Constant_Access (Elements (X)).all;
+      return Constant_Access (Nodes (X).Element).all;
    end Element;
 
    -----------
@@ -1050,18 +1084,16 @@ is
    -----------
 
    function Equal
-     (Left_Nodes     : Node_Array;
-      Left_Elements  : Elements_Array;
-      Left_Free      : Count_Type'Base;
-      Left_First     : Count_Type;
-      Left_Last      : Count_Type;
-      Left_Length    : Count_Type;
-      Right_Nodes    : Node_Array;
-      Right_Elements : Elements_Array;
-      Right_Free     : Count_Type'Base;
-      Right_First    : Count_Type;
-      Right_Last     : Count_Type;
-      Right_Length   : Count_Type) return Boolean
+     (Left_Nodes   : Node_Array;
+      Left_Free    : Count_Type'Base;
+      Left_First   : Count_Type;
+      Left_Last    : Count_Type;
+      Left_Length  : Count_Type;
+      Right_Nodes  : Node_Array;
+      Right_Free   : Count_Type'Base;
+      Right_First  : Count_Type;
+      Right_Last   : Count_Type;
+      Right_Length : Count_Type) return Boolean
    is
       LI : Count_Type;
       RI : Count_Type;
@@ -1136,14 +1168,14 @@ is
          Lemma_Reachable_Def (LI, Memory (Left_Nodes, Left_Free));
          Lemma_Reachable_Def (RI, Memory (Right_Nodes, Right_Free));
 
-         if Constant_Access (Left_Elements (LI)).all
-           /= Constant_Access (Right_Elements (RI)).all
+         if Constant_Access (Left_Nodes (LI).Element).all
+           /= Constant_Access (Right_Nodes (RI).Element).all
          then
             return False;
          end if;
 
-         LI := Left_Nodes (LI).Next;
-         RI := Right_Nodes (RI).Next;
+         LI := Left_Nodes (LI).Links.Next;
+         RI := Right_Nodes (RI).Links.Next;
       end loop;
 
       return True;
@@ -1155,7 +1187,6 @@ is
 
    function Find
      (Nodes    : Node_Array;
-      Elements : Elements_Array;
       Free     : Count_Type'Base;
       First    : Count_Type;
       Last     : Count_Type;
@@ -1189,11 +1220,11 @@ is
          Lemma_Reachable_Is_Acyclic (First, From, Memory (Nodes, Free));
          Lemma_Reachable_Def (From, Memory (Nodes, Free));
 
-         if Constant_Access (Elements (From)).all = Item then
+         if Constant_Access (Nodes (From).Element).all = Item then
             return From;
          end if;
 
-         From := Nodes (From).Next;
+         From := Nodes (From).Links.Next;
       end loop;
 
       return 0;
@@ -1204,15 +1235,18 @@ is
    ----------
 
    procedure Free
-     (Nodes    : in out Node_Array;
-      Elements : in out Elements_Array;
-      Free     : in out Count_Type'Base;
-      First    : Count_Type;
-      Last     : Count_Type;
-      Count    : Count_Type;
-      X        : Count_Type) is
+     (Nodes : in out Node_Array;
+      Free  : in out Count_Type'Base;
+      First : Count_Type;
+      Last  : Count_Type;
+      Count : Count_Type;
+      X     : Count_Type)
+   is
+      M_Before : constant Links_Array := Memory (Nodes, Free)
+      with Ghost => Static;
    begin
-      Reclaim (Elements (X));
+      Reclaim (Nodes (X).Element);
+      pragma Assert (Static => Logical_Equal (Memory (Nodes, Free), M_Before));
       Release_Node (Nodes, Free, First, Last, Count, X);
    end Free;
 
@@ -1428,12 +1462,11 @@ is
       -----------
 
       function Model
-        (Nodes    : Node_Array;
-         Elements : Elements_Array;
-         Free     : Count_Type'Base;
-         First    : Count_Type;
-         Last     : Count_Type;
-         Length   : Count_Type) return M.Sequence
+        (Nodes  : Node_Array;
+         Free   : Count_Type'Base;
+         First  : Count_Type;
+         Last   : Count_Type;
+         Length : Count_Type) return M.Sequence
       is
          Position : Count_Type := First;
          R        : M.Sequence;
@@ -1465,8 +1498,8 @@ is
             Lemma_Reachable_Is_Acyclic (First, Position, Memory (Nodes, Free));
             Lemma_Reachable_Def (Position, Memory (Nodes, Free));
 
-            R := M.Add (R, Constant_Access (Elements (Position)).all);
-            Position := Nodes (Position).Next;
+            R := M.Add (R, Constant_Access (Nodes (Position).Element).all);
+            Position := Nodes (Position).Links.Next;
          end loop;
 
          return R;
@@ -1653,7 +1686,7 @@ is
 
             I := I + 1;
             R := P.Add (R, To_Cursor (Position), I);
-            Position := Nodes (Position).Next;
+            Position := Nodes (Position).Links.Next;
          end loop;
 
          return R;
@@ -1672,12 +1705,11 @@ is
       ---------------
 
       function Is_Sorted
-        (Nodes    : Node_Array;
-         Elements : Elements_Array;
-         Free     : Count_Type'Base;
-         First    : Count_Type;
-         Last     : Count_Type;
-         Length   : Count_Type) return Boolean
+        (Nodes  : Node_Array;
+         Free   : Count_Type'Base;
+         First  : Count_Type;
+         Last   : Count_Type;
+         Length : Count_Type) return Boolean
       is
          N    : Node_Array renames Nodes;
          Node : Count_Type := First;
@@ -1708,12 +1740,12 @@ is
             Lemma_Reachable_Is_Acyclic (First, Node, Memory (Nodes, Free));
             Lemma_Reachable_Def (Node, Memory (Nodes, Free));
 
-            if Constant_Access (Elements (N (Node).Next)).all
-              < Constant_Access (Elements (Node)).all
+            if Constant_Access (Nodes (N (Node).Links.Next).Element).all
+              < Constant_Access (Nodes (Node).Element).all
             then
                return False;
             else
-               Node := N (Node).Next;
+               Node := N (Node).Links.Next;
             end if;
          end loop;
 
@@ -1725,18 +1757,16 @@ is
       -----------
 
       procedure Merge
-        (Target_Nodes    : in out Node_Array;
-         Target_Elements : in out Elements_Array;
-         Target_Free     : in out Count_Type'Base;
-         Target_First    : in out Count_Type;
-         Target_Last     : in out Count_Type;
-         Target_Length   : in out Count_Type;
-         Source_Nodes    : in out Node_Array;
-         Source_Elements : in out Elements_Array;
-         Source_Free     : in out Count_Type'Base;
-         Source_First    : in out Count_Type;
-         Source_Last     : in out Count_Type;
-         Source_Length   : in out Count_Type)
+        (Target_Nodes  : in out Node_Array;
+         Target_Free   : in out Count_Type'Base;
+         Target_First  : in out Count_Type;
+         Target_Last   : in out Count_Type;
+         Target_Length : in out Count_Type;
+         Source_Nodes  : in out Node_Array;
+         Source_Free   : in out Count_Type'Base;
+         Source_First  : in out Count_Type;
+         Source_Last   : in out Count_Type;
+         Source_Length : in out Count_Type)
       is
          --  Merge assumes that "<" does not propagate exceptions, as required
          --  for SPARK callers. If it raises after a splice, array updates may
@@ -1765,9 +1795,7 @@ is
                       Target_Length));
             pragma
               Loop_Invariant
-                (Static =>
-                   Valid_Elements
-                     (Target_Nodes, Target_Elements, Target_Free));
+                (Static => Valid_Elements (Target_Nodes, Target_Free));
             pragma
               Loop_Invariant
                 (Static =>
@@ -1779,9 +1807,7 @@ is
                       Source_Length));
             pragma
               Loop_Invariant
-                (Static =>
-                   Valid_Elements
-                     (Source_Nodes, Source_Elements, Source_Free));
+                (Static => Valid_Elements (Source_Nodes, Source_Free));
             pragma
               Loop_Invariant
                 (Static =>
@@ -1815,13 +1841,11 @@ is
             if LI = 0 then
                Splice
                  (Target_Nodes,
-                  Target_Elements,
                   Target_Free,
                   Target_First,
                   Target_Last,
                   Target_Length,
                   Source_Nodes,
-                  Source_Elements,
                   Source_Free,
                   Source_First,
                   Source_Last,
@@ -1830,8 +1854,8 @@ is
                return;
             end if;
 
-            if Constant_Access (Source_Elements (RI)).all
-              < Constant_Access (Target_Elements (LI)).all
+            if Constant_Access (Source_Nodes (RI).Element).all
+              < Constant_Access (Target_Nodes (LI).Element).all
             then
                declare
                   RJ : Count_Type := RI;
@@ -1849,16 +1873,14 @@ is
                                (Active_Set
                                   (Source_Nodes, Source_Free, Source_First)));
 
-                  RI := Source_Nodes (RJ).Next;
+                  RI := Source_Nodes (RJ).Links.Next;
                   Splice
                     (Target_Nodes,
-                     Target_Elements,
                      Target_Free,
                      Target_First,
                      Target_Last,
                      Target_Length,
                      Source_Nodes,
-                     Source_Elements,
                      Source_Free,
                      Source_First,
                      Source_Last,
@@ -1873,7 +1895,7 @@ is
                  (Target_First, LI, Memory (Target_Nodes, Target_Free));
                Lemma_Reachable_Def (LI, Memory (Target_Nodes, Target_Free));
 
-               LI := Target_Nodes (LI).Next;
+               LI := Target_Nodes (LI).Links.Next;
             end if;
          end loop;
       end Merge;
@@ -1883,13 +1905,13 @@ is
       ----------
 
       procedure Sort
-        (Nodes    : in out Node_Array;
-         Elements : Elements_Array;
-         Free     : Count_Type'Base;
-         First    : in out Count_Type;
-         Last     : in out Count_Type;
-         Length   : Count_Type)
+        (Nodes  : in out Node_Array;
+         Free   : Count_Type'Base;
+         First  : in out Count_Type;
+         Last   : in out Count_Type;
+         Length : Count_Type)
       is
+         pragma Unevaluated_Use_Of_Old (Allow);
 
          type List_Descriptor is record
             First  : Count_Type := 0;
@@ -1906,11 +1928,10 @@ is
          -----------------------------
 
          function Segment_Valid
-           (M        : Nodes_Type_Base;
-            Elements : Elements_Array;
-            D        : List_Descriptor) return Boolean
-         is (M'First >= Elements'First
-             and then M'Last <= Elements'Last
+           (M : Links_Array; Nodes : Node_Array; D : List_Descriptor)
+            return Boolean
+         is (M'First >= Nodes'First
+             and then M'Last <= Nodes'Last
              and then Valid_Memory (M)
              and then (for all N of M => N.Prev'Initialized)
              and then D.First in M'Range | 0
@@ -1929,7 +1950,7 @@ is
              and then
                (for all I of Reachable_Set (D.First, M) =>
                   M (I).Prev in 0 .. M'Last
-                  and then Is_Initialized (Elements (I))
+                  and then Is_Initialized (Nodes (I).Element)
                   and then (if M (I).Next = 0 then I = D.Last)
                   and then
                     (if M (I).Prev = 0
@@ -1939,12 +1960,12 @@ is
                        and then M (M (I).Prev).Next = I)))
          with Ghost => Static;
          --  D is a well-formed doubly linked segment of M, with initialized
-         --  values in Elements. Its D.Length allocated nodes form an acyclic
+         --  values in Nodes. Its D.Length allocated nodes form an acyclic
          --  chain from D.First to D.Last, with Prev links mirroring Next links
          --  inside the segment.
 
          function Untouched_Outside
-           (M1, M2 : Nodes_Type_Base; S : Memory_Index_Set) return Boolean
+           (M1, M2 : Links_Array; S : Memory_Index_Set) return Boolean
          is (M1'First = M2'First
              and then M1'Last = M2'Last
              and then (for all N of M1 => N.Prev'Initialized)
@@ -1962,7 +1983,7 @@ is
            (First => First, Last => Last, Length => Length);
          --  The whole list, as the segment handed to the sort
 
-         M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+         M_Old : constant Links_Array := Memory (Nodes, Free)
          with Ghost => Static;
 
          ------------------------
@@ -1976,32 +1997,32 @@ is
            Pre      =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Source)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Source)
                 and then Source.Length >= 1),
            Post     =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Source)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Source)
                 and then Detached = Source'Old.First
                 and then Detached in Memory (Nodes, Free)'Range
                 and then Source.Length = Source'Old.Length - 1
                 and then Memory (Nodes, Free) (Detached).Prev = 0
                 and then Memory (Nodes, Free) (Detached).Next = 0
-                and then Is_Initialized (Elements (Detached))
+                and then Is_Initialized (Nodes (Detached).Element)
                 and then
                   Is_Add
                     (Reachable_Set (Source.First, Memory (Nodes, Free)),
                      Reachable_Set
-                       (Source'Old.First, Memory (Nodes'Old, Free)),
+                       (Source'Old.First, Memory (Nodes, Free)'Old),
                      Detached)
                 and then
                   Untouched_Outside
-                    (Memory (Nodes'Old, Free),
+                    (Memory (Nodes, Free)'Old,
                      Memory (Nodes, Free),
                      Reachable_Set
-                       (Source'Old.First, Memory (Nodes'Old, Free))));
+                       (Source'Old.First, Memory (Nodes, Free)'Old)));
          --  Take the first node off a non-empty segment. The detached node is
          --  left as an isolated singleton (both its links null), as the merge
          --  loop expects.
@@ -2013,30 +2034,30 @@ is
            Pre      =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Target)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Target)
                 and then New_Node in Memory (Nodes, Free)'Range
                 and then Memory (Nodes, Free) (New_Node).Prev = 0
                 and then Memory (Nodes, Free) (New_Node).Next = 0
-                and then Is_Initialized (Elements (New_Node))
+                and then Is_Initialized (Nodes (New_Node).Element)
                 and then
                   not Reachable
                         (Target.First, Memory (Nodes, Free), New_Node)),
            Post     =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Target)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Target)
                 and then Target.Length = Target'Old.Length + 1
                 and then
                   Is_Add
                     (Reachable_Set
-                       (Target'Old.First, Memory (Nodes'Old, Free)),
+                       (Target'Old.First, Memory (Nodes, Free)'Old),
                      Reachable_Set (Target.First, Memory (Nodes, Free)),
                      New_Node)
                 and then
                   Untouched_Outside
-                    (Memory (Nodes'Old, Free),
+                    (Memory (Nodes, Free)'Old,
                      Memory (Nodes, Free),
                      Reachable_Set (Target.First, Memory (Nodes, Free))));
          --  Append a detached node to a list segment
@@ -2047,9 +2068,9 @@ is
            Pre  =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Part1)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Part2)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Part1)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Part2)
                 and then
                   Memory_Index_Sets.No_Overlap
                     (Reachable_Set (Part1.First, Memory (Nodes, Free)),
@@ -2058,23 +2079,23 @@ is
            Post =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Merged)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Merged)
                 and then Merged.Length = Part1.Length + Part2.Length
                 and then
                   Memory_Index_Sets."="
                     (Reachable_Set (Merged.First, Memory (Nodes, Free)),
                      Memory_Index_Sets.Union
-                       (Reachable_Set (Part1.First, Memory (Nodes'Old, Free)),
-                        Reachable_Set (Part2.First, Memory (Nodes'Old, Free))))
+                       (Reachable_Set (Part1.First, Memory (Nodes, Free)'Old),
+                        Reachable_Set (Part2.First, Memory (Nodes, Free)'Old)))
                 and then
                   Untouched_Outside
-                    (Memory (Nodes'Old, Free),
+                    (Memory (Nodes, Free)'Old,
                      Memory (Nodes, Free),
                      Memory_Index_Sets.Union
-                       (Reachable_Set (Part1.First, Memory (Nodes'Old, Free)),
+                       (Reachable_Set (Part1.First, Memory (Nodes, Free)'Old),
                         Reachable_Set
-                          (Part2.First, Memory (Nodes'Old, Free)))));
+                          (Part2.First, Memory (Nodes, Free)'Old))));
          --  Merge two disjoint segments, preserving the sorted property. If
          --  the compared elements are equal the node of Part1 comes first, as
          --  stability requires.
@@ -2085,23 +2106,23 @@ is
            Pre                =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Arg)),
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Arg)),
            Post               =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Arg)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Arg)
                 and then Arg.Length = Arg'Old.Length
                 and then
                   Memory_Index_Sets."="
                     (Reachable_Set (Arg.First, Memory (Nodes, Free)),
-                     Reachable_Set (Arg'Old.First, Memory (Nodes'Old, Free)))
+                     Reachable_Set (Arg'Old.First, Memory (Nodes, Free)'Old))
                 and then
                   Untouched_Outside
-                    (Memory (Nodes'Old, Free),
+                    (Memory (Nodes, Free)'Old,
                      Memory (Nodes, Free),
-                     Reachable_Set (Arg'Old.First, Memory (Nodes'Old, Free))));
+                     Reachable_Set (Arg'Old.First, Memory (Nodes, Free)'Old)));
          --  Sort a segment in place using MergeSort. As required by the RM,
          --  the sort is stable.
 
@@ -2113,9 +2134,9 @@ is
            Pre                =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Part1)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Part2)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Part1)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Part2)
                 and then Part1.Length >= 1
                 and then Part2.Length >= 1
                 and then Part1.Length <= Count_Type'Last - Part2.Length
@@ -2126,9 +2147,9 @@ is
            Post               =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Part1)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Part2)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Part1)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Part2)
                 and then Part1.Length = Part1'Old.Length
                 and then Part2.Length = Part2'Old.Length
                 and then
@@ -2142,18 +2163,18 @@ is
                         Reachable_Set (Part2.First, Memory (Nodes, Free))),
                      Memory_Index_Sets.Union
                        (Reachable_Set
-                          (Part1'Old.First, Memory (Nodes'Old, Free)),
+                          (Part1'Old.First, Memory (Nodes, Free)'Old),
                         Reachable_Set
-                          (Part2'Old.First, Memory (Nodes'Old, Free))))
+                          (Part2'Old.First, Memory (Nodes, Free)'Old)))
                 and then
                   Untouched_Outside
-                    (Memory (Nodes'Old, Free),
+                    (Memory (Nodes, Free)'Old,
                      Memory (Nodes, Free),
                      Memory_Index_Sets.Union
                        (Reachable_Set
-                          (Part1'Old.First, Memory (Nodes'Old, Free)),
+                          (Part1'Old.First, Memory (Nodes, Free)'Old),
                         Reachable_Set
-                          (Part2'Old.First, Memory (Nodes'Old, Free)))));
+                          (Part2'Old.First, Memory (Nodes, Free)'Old))));
          --  Sort two disjoint non-empty segments while preserving their
          --  combined node set and all links outside it.
 
@@ -2163,16 +2184,15 @@ is
            Pre  =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then
-                  Segment_Valid (Memory (Nodes, Free), Elements, Unsplit)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Unsplit)
                 and then Unsplit.Length >= 2),
            Post =>
              (Static =>
                 Valid_Links (Nodes, Free)
-                and then Valid_Elements (Nodes, Elements, Free)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Part1)
-                and then Segment_Valid (Memory (Nodes, Free), Elements, Part2)
+                and then Valid_Elements (Nodes, Free)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Part1)
+                and then Segment_Valid (Memory (Nodes, Free), Nodes, Part2)
                 and then Part1.Length >= 1
                 and then Part2.Length >= 1
                 and then Part1.Length + Part2.Length = Unsplit.Length
@@ -2185,12 +2205,12 @@ is
                     (Memory_Index_Sets.Union
                        (Reachable_Set (Part1.First, Memory (Nodes, Free)),
                         Reachable_Set (Part2.First, Memory (Nodes, Free))),
-                     Reachable_Set (Unsplit.First, Memory (Nodes'Old, Free)))
+                     Reachable_Set (Unsplit.First, Memory (Nodes, Free)'Old))
                 and then
                   Untouched_Outside
-                    (Memory (Nodes'Old, Free),
+                    (Memory (Nodes, Free)'Old,
                      Memory (Nodes, Free),
-                     Reachable_Set (Unsplit.First, Memory (Nodes'Old, Free))));
+                     Reachable_Set (Unsplit.First, Memory (Nodes, Free)'Old)));
          --  Split a segment of two nodes or more into two non-empty parts for
          --  divide-and-conquer
 
@@ -2201,7 +2221,7 @@ is
          procedure Append_Node
            (Target : in out List_Descriptor; New_Node : Count_Type)
          is
-            M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+            M_Old : constant Links_Array := Memory (Nodes, Free)
             with Ghost => Static;
          begin
             --  The new node is an isolated singleton
@@ -2221,8 +2241,8 @@ is
                  (Target.First, Target.Last, Memory (Nodes, Free));
                Lemma_Reachable_Def (Target.Last, Memory (Nodes, Free));
 
-               Nodes (New_Node).Prev := Target.Last;
-               Nodes (Target.Last).Next := New_Node;
+               Nodes (New_Node).Links.Prev := Target.Last;
+               Nodes (Target.Last).Links.Next := New_Node;
 
                --  Only the Next link of the old tail changed, so the three
                --  lists are reconstructed on the final memory in one step
@@ -2260,7 +2280,7 @@ is
          procedure Detach_First
            (Source : in out List_Descriptor; Detached : out Count_Type)
          is
-            M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+            M_Old : constant Links_Array := Memory (Nodes, Free)
             with Ghost => Static;
             S_Old : constant List_Descriptor := Source
             with Ghost => Static;
@@ -2273,18 +2293,19 @@ is
                --  so it is already isolated.
 
                Lemma_Reachable_Def (Detached, Memory (Nodes, Free));
+               pragma Assert (Static => Nodes (Detached).Links.Next = 0);
                Source := No_Segment;
 
             else
                Source :=
-                 (First  => Nodes (Detached).Next,
+                 (First  => Nodes (Detached).Links.Next,
                   Last   => Source.Last,
                   Length => Source.Length - 1);
 
                Lemma_Reachable_Def (Detached, Memory (Nodes, Free));
                Lemma_Is_Acyclic_Def (Detached, Memory (Nodes, Free));
 
-               Nodes (Source.First).Prev := 0;
+               Nodes (Source.First).Links.Prev := 0;
 
                Lemma_Reachable_Preserved
                  (Source.First, M_Old, Memory (Nodes, Free));
@@ -2292,10 +2313,10 @@ is
                  (Source.First, M_Old, Memory (Nodes, Free));
 
                declare
-                  M_Interm : constant Nodes_Type_Base := Memory (Nodes, Free)
+                  M_Interm : constant Links_Array := Memory (Nodes, Free)
                   with Ghost => Static;
                begin
-                  Nodes (Detached).Next := 0;
+                  Nodes (Detached).Links.Next := 0;
 
                   Lemma_Reachable_Preserved
                     (Source.First, M_Interm, Memory (Nodes, Free));
@@ -2320,7 +2341,7 @@ is
          procedure Merge_Parts
            (Part1, Part2 : List_Descriptor; Merged : out List_Descriptor)
          is
-            M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+            M_Old : constant Links_Array := Memory (Nodes, Free)
             with Ghost => Static;
 
             All_Cells : constant Memory_Index_Set :=
@@ -2337,7 +2358,7 @@ is
             Take_From_P2 : Boolean;
             Detached     : Count_Type;
 
-            M_Entry                          : Nodes_Type_Base := M_Old
+            M_Entry                          : Links_Array := M_Old
             with Ghost => Static;
             P1_Entry, P2_Entry, Merged_Entry : List_Descriptor
             with Ghost => Static;
@@ -2354,15 +2375,13 @@ is
             --  Compose extensional equality outside the merge loop's context
 
             procedure Lemma_Segment_Preserved
-              (M1, M2   : Nodes_Type_Base;
-               Elements : Elements_Array;
-               D        : List_Descriptor)
+              (M1, M2 : Links_Array; Nodes : Node_Array; D : List_Descriptor)
             with
               Ghost => Static,
               Pre   =>
                 M1'First = M2'First
                 and then M1'Last = M2'Last
-                and then Segment_Valid (M1, Elements, D)
+                and then Segment_Valid (M1, Nodes, D)
                 and then Valid_Memory (M2)
                 and then (for all N of M2 => N.Prev'Initialized)
                 and then
@@ -2370,7 +2389,7 @@ is
                      M1 (I).Prev = M2 (I).Prev
                      and then M1 (I).Next = M2 (I).Next),
               Post  =>
-                Segment_Valid (M2, Elements, D)
+                Segment_Valid (M2, Nodes, D)
                 and then
                   Memory_Index_Sets."="
                     (Reachable_Set (D.First, M1), Reachable_Set (D.First, M2))
@@ -2438,9 +2457,8 @@ is
             -----------------------------
 
             procedure Lemma_Segment_Preserved
-              (M1, M2   : Nodes_Type_Base;
-               Elements : Elements_Array;
-               D        : List_Descriptor) is
+              (M1, M2 : Links_Array; Nodes : Node_Array; D : List_Descriptor)
+            is
             begin
                Lemma_Reachable_Preserved (D.First, M1, M2);
                Lemma_Is_Acyclic_Preserved (D.First, M1, M2);
@@ -2463,21 +2481,17 @@ is
 
             while P1.Length /= 0 or else P2.Length /= 0 loop
                pragma Loop_Invariant (Static => Valid_Links (Nodes, Free));
+               pragma Loop_Invariant (Static => Valid_Elements (Nodes, Free));
                pragma
                  Loop_Invariant
-                   (Static => Valid_Elements (Nodes, Elements, Free));
+                   (Static => Segment_Valid (Memory (Nodes, Free), Nodes, P1));
                pragma
                  Loop_Invariant
-                   (Static =>
-                      Segment_Valid (Memory (Nodes, Free), Elements, P1));
-               pragma
-                 Loop_Invariant
-                   (Static =>
-                      Segment_Valid (Memory (Nodes, Free), Elements, P2));
+                   (Static => Segment_Valid (Memory (Nodes, Free), Nodes, P2));
                pragma
                  Loop_Invariant
                    (Static =>
-                      Segment_Valid (Memory (Nodes, Free), Elements, Merged));
+                      Segment_Valid (Memory (Nodes, Free), Nodes, Merged));
                pragma
                  Loop_Invariant
                    (Static =>
@@ -2554,8 +2568,8 @@ is
                   --  must be False in order to ensure stability.
 
                   Take_From_P2 :=
-                    Constant_Access (Elements (P2.First)).all
-                    < Constant_Access (Elements (P1.First)).all;
+                    Constant_Access (Nodes (P2.First).Element).all
+                    < Constant_Access (Nodes (P1.First).Element).all;
                end if;
 
                --  The other part and the merged list lie outside the part the
@@ -2583,16 +2597,14 @@ is
                  (Merged.First, M_Entry, Memory (Nodes, Free));
 
                declare
-                  M_Det : constant Nodes_Type_Base := Memory (Nodes, Free)
+                  M_Det : constant Links_Array := Memory (Nodes, Free)
                   with Ghost => Static;
 
                begin
-                  pragma
-                    Assert (Static => Segment_Valid (M_Det, Elements, P1));
-                  pragma
-                    Assert (Static => Segment_Valid (M_Det, Elements, P2));
+                  pragma Assert (Static => Segment_Valid (M_Det, Nodes, P1));
+                  pragma Assert (Static => Segment_Valid (M_Det, Nodes, P2));
 
-                  Lemma_Segment_Preserved (M_Entry, M_Det, Elements, Merged);
+                  Lemma_Segment_Preserved (M_Entry, M_Det, Nodes, Merged);
 
                   Append_Node (Merged, Detached);
 
@@ -2605,9 +2617,9 @@ is
                               (Merged.First, Memory (Nodes, Free))));
 
                   Lemma_Segment_Preserved
-                    (M_Det, Memory (Nodes, Free), Elements, P1);
+                    (M_Det, Memory (Nodes, Free), Nodes, P1);
                   Lemma_Segment_Preserved
-                    (M_Det, Memory (Nodes, Free), Elements, P2);
+                    (M_Det, Memory (Nodes, Free), Nodes, P2);
 
                   Lemma_Equal_Transitive
                     (Reachable_Set
@@ -2687,7 +2699,7 @@ is
          ----------------
 
          procedure Sort_Parts (Part1, Part2 : in out List_Descriptor) is
-            M_Split : constant Nodes_Type_Base := Memory (Nodes, Free)
+            M_Split : constant Links_Array := Memory (Nodes, Free)
             with Ghost => Static;
 
          begin
@@ -2704,7 +2716,7 @@ is
             Lemma_Reachable_Closed_By_Next (Part2.First, M_Split);
 
             declare
-               M_Sorted1 : constant Nodes_Type_Base := Memory (Nodes, Free)
+               M_Sorted1 : constant Links_Array := Memory (Nodes, Free)
                with Ghost => Static;
             begin
                Merge_Sort (Part2);
@@ -2724,7 +2736,7 @@ is
          procedure Split_List
            (Unsplit : List_Descriptor; Part1, Part2 : out List_Descriptor)
          is
-            M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+            M_Old : constant Links_Array := Memory (Nodes, Free)
             with Ghost => Static;
 
             Rover      : Count_Type := Unsplit.First;
@@ -2752,7 +2764,7 @@ is
                Lemma_Reachable_Closed_By_Next
                  (Unsplit.First, Memory (Nodes, Free));
 
-               Rover := Nodes (Rover).Next;
+               Rover := Nodes (Rover).Links.Next;
             end loop;
 
             Lemma_Reachable_Is_Acyclic
@@ -2767,7 +2779,7 @@ is
                Length => Bump_Count + 1);
 
             Part2 :=
-              (First  => Nodes (Rover).Next,
+              (First  => Nodes (Rover).Links.Next,
                Last   => Unsplit.Last,
                Length => Unsplit.Length - Part1.Length);
 
@@ -2803,8 +2815,8 @@ is
 
             --  Detach
 
-            Nodes (Part1.Last).Next := 0;
-            Nodes (Part2.First).Prev := 0;
+            Nodes (Part1.Last).Links.Next := 0;
+            Nodes (Part2.First).Links.Prev := 0;
 
             Lemma_Reachable_After_Set
               (Part1.First, Part1.Last, 0, M_Old, Memory (Nodes, Free));
@@ -2879,7 +2891,6 @@ is
 
    procedure Insert
      (Nodes    : in out Node_Array;
-      Elements : in out Elements_Array;
       Free     : in out Count_Type'Base;
       First    : in out Count_Type;
       Last     : in out Count_Type;
@@ -2894,8 +2905,7 @@ is
       with Ghost => Static;
 
    begin
-      Allocate
-        (Nodes, Elements, Free, First, Last, Length, New_Item, New_Node => J);
+      Allocate (Nodes, Free, First, Last, Length, New_Item, New_Node => J);
       Insert_Internal
         (Nodes, Free, First, Last, Length, Before, New_Node => J);
       Position := J;
@@ -2905,8 +2915,7 @@ is
            Loop_Invariant
              (Static =>
                 Structural_Invariant (Nodes, Free, First, Last, Length));
-         pragma
-           Loop_Invariant (Static => Valid_Elements (Nodes, Elements, Free));
+         pragma Loop_Invariant (Static => Valid_Elements (Nodes, Free));
          pragma Loop_Invariant (Static => Length = L0 + (Index - 1));
          pragma
            Loop_Invariant
@@ -2919,15 +2928,7 @@ is
                   Memory_Index_Sets.Contains
                     (Active_Set (Nodes, Free, First), Before));
 
-         Allocate
-           (Nodes,
-            Elements,
-            Free,
-            First,
-            Last,
-            Length,
-            New_Item,
-            New_Node => J);
+         Allocate (Nodes, Free, First, Last, Length, New_Item, New_Node => J);
          Insert_Internal
            (Nodes, Free, First, Last, Length, Before, New_Node => J);
       end loop;
@@ -2945,15 +2946,15 @@ is
       New_Node : Count_Type;
       Count    : Count_Type)
    is
-      M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+      M_Old : constant Links_Array := Memory (Nodes, Free)
       with Ghost => Static;
       F_Old : constant Count_Type := First
       with Ghost => Static;
    begin
-      Nodes (New_Node).Next := First;
-      Nodes (First).Prev := New_Node;
+      Nodes (New_Node).Links.Next := First;
+      Nodes (First).Links.Prev := New_Node;
       First := New_Node;
-      Nodes (First).Prev := 0;
+      Nodes (First).Links.Prev := 0;
 
       Lemma_Reachable_Preserved (F_Old, M_Old, Memory (Nodes, Free));
       Lemma_Is_Acyclic_Preserved (F_Old, M_Old, Memory (Nodes, Free));
@@ -2979,15 +2980,15 @@ is
       New_Node : Count_Type;
       Count    : Count_Type)
    is
-      P     : constant Count_Type := Nodes (Before).Prev;
-      M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+      P     : constant Count_Type := Nodes (Before).Links.Prev;
+      M_Old : constant Links_Array := Memory (Nodes, Free)
       with Ghost => Static;
    begin
-      Nodes (New_Node).Next := Before;
-      Nodes (New_Node).Prev := P;
+      Nodes (New_Node).Links.Next := Before;
+      Nodes (New_Node).Links.Prev := P;
 
       declare
-         M1 : constant Nodes_Type_Base := Memory (Nodes, Free)
+         M1 : constant Links_Array := Memory (Nodes, Free)
          with Ghost => Static;
       begin
          Lemma_Reachable_Preserved (First, M_Old, M1);
@@ -3003,8 +3004,8 @@ is
          Lemma_Reachable_Def (P, M1);
          Lemma_Reachable_Antisymmetric (First, Before, M1);
 
-         Nodes (P).Next := New_Node;
-         Nodes (Before).Prev := New_Node;
+         Nodes (P).Links.Next := New_Node;
+         Nodes (Before).Links.Prev := New_Node;
 
          Lemma_Reachable_After_Set
            (First, P, New_Node, M1, Memory (Nodes, Free));
@@ -3037,7 +3038,7 @@ is
       Before   : Count_Type;
       New_Node : Count_Type)
    is
-      M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+      M_Old : constant Links_Array := Memory (Nodes, Free)
       with Ghost => Static;
    begin
       if Count = 0 then
@@ -3047,8 +3048,8 @@ is
                 Memory_Index_Sets.Is_Empty (Active_Set (Nodes, Free, First)));
          First := New_Node;
          Last := New_Node;
-         Nodes (First).Prev := 0;
-         Nodes (Last).Next := 0;
+         Nodes (First).Links.Prev := 0;
+         Nodes (Last).Links.Next := 0;
 
          Lemma_Is_Acyclic_Def (New_Node, Memory (Nodes, Free));
          Lemma_Reachable_Def (New_Node, Memory (Nodes, Free));
@@ -3088,14 +3089,14 @@ is
    is
       L_Old : constant Count_Type := Last
       with Ghost => Static;
-      M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+      M_Old : constant Links_Array := Memory (Nodes, Free)
       with Ghost => Static;
    begin
-      Nodes (New_Node).Next := 0;
-      Nodes (New_Node).Prev := Last;
+      Nodes (New_Node).Links.Next := 0;
+      Nodes (New_Node).Links.Prev := Last;
 
       declare
-         M1 : constant Nodes_Type_Base := Memory (Nodes, Free)
+         M1 : constant Links_Array := Memory (Nodes, Free)
          with Ghost => Static;
       begin
          Lemma_Reachable_Preserved (First, M_Old, M1);
@@ -3103,7 +3104,7 @@ is
          Lemma_Is_Acyclic_Def (New_Node, M1);
          Lemma_Reachable_Def (New_Node, M1);
 
-         Nodes (Last).Next := New_Node;
+         Nodes (Last).Links.Next := New_Node;
          Last := New_Node;
 
          Lemma_Reachable_After_Set
@@ -3128,7 +3129,6 @@ is
 
    procedure Insert_Moved
      (Nodes       : in out Node_Array;
-      Elements    : in out Elements_Array;
       Free        : in out Count_Type'Base;
       First       : in out Count_Type;
       Last        : in out Count_Type;
@@ -3139,7 +3139,14 @@ is
    begin
       Position := (if Free >= 0 then Free else -Free);
       Reserve_Node (Nodes, Free, First, Last, Length, Position);
-      Move_Element (Source_Item, Elements (Position));
+      declare
+         M_Before : constant Links_Array := Memory (Nodes, Free)
+         with Ghost => Static;
+      begin
+         Move_Element (Source_Item, Nodes (Position).Element);
+         pragma
+           Assert (Static => Logical_Equal (Memory (Nodes, Free), M_Before));
+      end;
       Insert_Internal (Nodes, Free, First, Last, Length, Before, Position);
    end Insert_Moved;
 
@@ -3170,35 +3177,26 @@ is
    ----------
 
    procedure Move
-     (Target_Nodes    : in out Node_Array;
-      Target_Elements : in out Elements_Array;
-      Target_Free     : in out Count_Type'Base;
-      Target_First    : in out Count_Type;
-      Target_Last     : in out Count_Type;
-      Target_Length   : in out Count_Type;
-      Source_Nodes    : in out Node_Array;
-      Source_Elements : in out Elements_Array;
-      Source_Free     : in out Count_Type'Base;
-      Source_First    : in out Count_Type;
-      Source_Last     : in out Count_Type;
-      Source_Length   : in out Count_Type) is
+     (Target_Nodes  : in out Node_Array;
+      Target_Free   : in out Count_Type'Base;
+      Target_First  : in out Count_Type;
+      Target_Last   : in out Count_Type;
+      Target_Length : in out Count_Type;
+      Source_Nodes  : in out Node_Array;
+      Source_Free   : in out Count_Type'Base;
+      Source_First  : in out Count_Type;
+      Source_Last   : in out Count_Type;
+      Source_Length : in out Count_Type) is
    begin
       Clear
-        (Target_Nodes,
-         Target_Elements,
-         Target_Free,
-         Target_First,
-         Target_Last,
-         Target_Length);
+        (Target_Nodes, Target_Free, Target_First, Target_Last, Target_Length);
       Splice
         (Target_Nodes,
-         Target_Elements,
          Target_Free,
          Target_First,
          Target_Last,
          Target_Length,
          Source_Nodes,
-         Source_Elements,
          Source_Free,
          Source_First,
          Source_Last,
@@ -3227,11 +3225,12 @@ is
           and then Head in N'Range
           and then Base in N'Range
           and then Head < Base
-          and then N (Head).Next = Base
-          and then N (Head).Prev = -1
-          and then (for all J in Base .. N'Last - 1 => N (J).Next = J + 1)
-          and then N (N'Last).Next = 0
-          and then (for all J in Base .. N'Last => N (J).Prev = -1),
+          and then N (Head).Links.Next = Base
+          and then N (Head).Links.Prev = -1
+          and then
+            (for all J in Base .. N'Last - 1 => N (J).Links.Next = J + 1)
+          and then N (N'Last).Links.Next = 0
+          and then (for all J in Base .. N'Last => N (J).Links.Prev = -1),
         Post  =>
           Is_Acyclic (Head, Memory (N, Head))
           and then
@@ -3242,7 +3241,7 @@ is
                I = Head or else I in Base .. N'Last)
           and then
             (for all I of Reachable_Set (Head, Memory (N, Head)) =>
-               N (I).Prev = -1)
+               N (I).Links.Prev = -1)
           and then
             (for all I in Base .. N'Last =>
                Memory_Index_Sets.Contains
@@ -3257,7 +3256,7 @@ is
       -----------------------
 
       procedure Rebuild_Free_List (N : Node_Array; Head, Base : Count_Type) is
-         M : constant Nodes_Type_Base := Memory (N, Head)
+         M : constant Links_Array := Memory (N, Head)
          with Ghost => Static;
       begin
          for J in reverse Base .. N'Last loop
@@ -3285,13 +3284,13 @@ is
          Lemma_Reachable_Def (Head, M);
       end Rebuild_Free_List;
 
-      M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+      M_Old : constant Links_Array := Memory (Nodes, Free)
       with Ghost => Static;
    begin
-      Nodes (X).Prev := -1;
+      Nodes (X).Links.Prev := -1;
 
       if Free >= 0 then
-         Nodes (X).Next := Free;
+         Nodes (X).Links.Next := Free;
 
          Lemma_Reachable_Preserved (First, M_Old, Memory (Nodes, Free));
          Lemma_Is_Acyclic_Preserved (First, M_Old, Memory (Nodes, Free));
@@ -3313,7 +3312,7 @@ is
       elsif Free = -X - 1 then
          Lemma_Reachable_Closed_By_Next (First, M_Old);
 
-         Nodes (X).Next := 0;
+         Nodes (X).Links.Next := 0;
          Free := Free + 1;
 
          Lemma_Reachable_Preserved (First, M_Old, Memory (Nodes, Free));
@@ -3327,7 +3326,7 @@ is
                 Structural_Invariant (Nodes, Free, First, Last, Count));
 
       elsif Free = -Nodes'Last - 1 then
-         Nodes (X).Next := 0;
+         Nodes (X).Links.Next := 0;
          Free := X;
 
          Lemma_Reachable_Preserved (First, M_Old, Memory (Nodes, Free));
@@ -3348,8 +3347,8 @@ is
             Base : constant Count_Type := -Free;
          begin
             for J in Base .. Nodes'Last - 1 loop
-               Nodes (J).Next := J + 1;
-               Nodes (J).Prev := -1;
+               Nodes (J).Links.Next := J + 1;
+               Nodes (J).Links.Prev := -1;
 
                pragma Loop_Invariant (Static => Free = Free'Loop_Entry);
                pragma Loop_Invariant (Static => Valid_Links (Nodes, Free));
@@ -3357,17 +3356,17 @@ is
                  Loop_Invariant
                    (Static =>
                       (for all K in Base .. J =>
-                         Nodes (K).Prev'Initialized
-                         and then Nodes (K).Next'Initialized
-                         and then Nodes (K).Prev = -1
-                         and then Nodes (K).Next = K + 1));
+                         Nodes (K).Links.Prev'Initialized
+                         and then Nodes (K).Links.Next'Initialized
+                         and then Nodes (K).Links.Prev = -1
+                         and then Nodes (K).Links.Next = K + 1));
             end loop;
 
-            Nodes (Nodes'Last).Next := 0;
-            Nodes (Nodes'Last).Prev := -1;
+            Nodes (Nodes'Last).Links.Next := 0;
+            Nodes (Nodes'Last).Links.Prev := -1;
 
             Free := X;
-            Nodes (X).Next := Base;
+            Nodes (X).Links.Next := Base;
 
             pragma
               Assert
@@ -3417,17 +3416,17 @@ is
       Count    : Count_Type;
       New_Node : Count_Type)
    is
-      M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+      M_Old : constant Links_Array := Memory (Nodes, Free)
       with Ghost => Static;
    begin
       Disclose_Reachable;
       Disclose_Is_Acyclic;
 
       if Free >= 0 then
-         Free := Nodes (New_Node).Next;
+         Free := Nodes (New_Node).Links.Next;
       else
-         Nodes (New_Node).Prev := -1;
-         Nodes (New_Node).Next := 0;
+         Nodes (New_Node).Links.Prev := -1;
+         Nodes (New_Node).Links.Next := 0;
          Free := Free - 1;
       end if;
 
@@ -3455,15 +3454,18 @@ is
       Rest : Count_Type := First;
       Nxt  : Count_Type;
 
-      M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+      M_Old : constant Links_Array := Memory (Nodes, Free)
       with Ghost => Static;
       F_Old : constant Count_Type := First
       with Ghost => Static;
       L_Old : constant Count_Type := Last
       with Ghost => Static;
 
+      Elements_Initialized : constant Boolean := Valid_Elements (Nodes, Free)
+      with Ghost => Static;
+
       function Cells_Partitioned
-        (M          : Nodes_Type_Base;
+        (M          : Links_Array;
          Done, Rest : Count_Type;
          All_Cells  : Memory_Index_Sets.Set) return Boolean
       is (Done in M'Range | 0
@@ -3489,7 +3491,7 @@ is
       --  The lists starting at Done and Rest in M partition the set All_Cells
 
       function Valid_Segment
-        (M : Nodes_Type_Base; F, L : Positive_Count_Type) return Boolean
+        (M : Links_Array; F, L : Positive_Count_Type) return Boolean
       is (F in M'Range
           and then L in M'Range
           and then Reachable (F, M, L)
@@ -3511,7 +3513,7 @@ is
       --  There is a valid list segment starting at F and ending at L in M
 
       procedure Lemma_Reverse_Step
-        (M1, M2 : Nodes_Type_Base; Done, Rest, Nxt : Count_Type)
+        (M1, M2 : Links_Array; Done, Rest, Nxt : Count_Type)
       with
         Ghost => Static,
         Pre   =>
@@ -3602,7 +3604,7 @@ is
       ------------------------
 
       procedure Lemma_Reverse_Step
-        (M1, M2 : Nodes_Type_Base; Done, Rest, Nxt : Count_Type) is
+        (M1, M2 : Links_Array; Done, Rest, Nxt : Count_Type) is
       begin
          --  Split Rest off its suffix in M1, and get Is_Acyclic (Nxt, M1)
 
@@ -3637,6 +3639,10 @@ is
 
       while Rest /= 0 loop
          pragma Loop_Invariant (Static => Valid_Links (Nodes, Free));
+         pragma
+           Loop_Invariant
+             (Static =>
+                (if Elements_Initialized then Valid_Elements (Nodes, Free)));
          pragma
            Loop_Variant
              (Static =>
@@ -3684,17 +3690,17 @@ is
                         Memory (Nodes, Free) (I).Prev = M_Old (I).Prev)));
 
          declare
-            M1 : constant Nodes_Type_Base := Memory (Nodes, Free)
+            M1 : constant Links_Array := Memory (Nodes, Free)
             with Ghost => Static;
          begin
             --  Move Rest (head of the untouched suffix) to the head of the
             --  reversed list by pointing its Next at Done; the step lemma
             --  carries the whole invariant across the single link change.
 
-            Nxt := N (Rest).Next;
+            Nxt := N (Rest).Links.Next;
 
-            N (Rest).Next := Done;
-            N (Rest).Prev := Nxt;
+            N (Rest).Links.Next := Done;
+            N (Rest).Links.Prev := Nxt;
 
             Lemma_Reverse_Step (M1, Memory (Nodes, Free), Done, Rest, Nxt);
          end;
@@ -3739,7 +3745,6 @@ is
 
    function Reverse_Find
      (Nodes    : Node_Array;
-      Elements : Elements_Array;
       Free     : Count_Type'Base;
       First    : Count_Type;
       Last     : Count_Type;
@@ -3786,10 +3791,10 @@ is
                           (Reachable_Set (CFirst, Memory (Nodes, Free)))));
             pragma Warnings (On, "condition is always True");
 
-            if Constant_Access (Elements (CFirst)).all = Item then
+            if Constant_Access (Nodes (CFirst).Element).all = Item then
                return CFirst;
             else
-               CFirst := Nodes (CFirst).Prev;
+               CFirst := Nodes (CFirst).Links.Prev;
             end if;
          end loop;
 
@@ -3802,19 +3807,17 @@ is
    ------------
 
    procedure Splice
-     (Target_Nodes    : in out Node_Array;
-      Target_Elements : in out Elements_Array;
-      Target_Free     : in out Count_Type'Base;
-      Target_First    : in out Count_Type;
-      Target_Last     : in out Count_Type;
-      Target_Length   : in out Count_Type;
-      Source_Nodes    : in out Node_Array;
-      Source_Elements : in out Elements_Array;
-      Source_Free     : in out Count_Type'Base;
-      Source_First    : in out Count_Type;
-      Source_Last     : in out Count_Type;
-      Source_Length   : in out Count_Type;
-      Before          : Count_Type)
+     (Target_Nodes  : in out Node_Array;
+      Target_Free   : in out Count_Type'Base;
+      Target_First  : in out Count_Type;
+      Target_Last   : in out Count_Type;
+      Target_Length : in out Count_Type;
+      Source_Nodes  : in out Node_Array;
+      Source_Free   : in out Count_Type'Base;
+      Source_First  : in out Count_Type;
+      Source_Last   : in out Count_Type;
+      Source_Length : in out Count_Type;
+      Before        : Count_Type)
    is
       Orig_Sum : constant Count_Type := Target_Length + Source_Length
       with Ghost => Static;
@@ -3837,8 +3840,7 @@ is
                    Target_Length));
          pragma
            Loop_Invariant
-             (Static =>
-                Valid_Elements (Target_Nodes, Target_Elements, Target_Free));
+             (Static => Valid_Elements (Target_Nodes, Target_Free));
          pragma
            Loop_Invariant
              (Static =>
@@ -3850,8 +3852,7 @@ is
                    Source_Length));
          pragma
            Loop_Invariant
-             (Static =>
-                Valid_Elements (Source_Nodes, Source_Elements, Source_Free));
+             (Static => Valid_Elements (Source_Nodes, Source_Free));
          pragma
            Loop_Invariant
              (Static =>
@@ -3865,16 +3866,26 @@ is
          pragma Loop_Invariant (Static => Orig_Sum <= Target_Nodes'Last);
          pragma Loop_Variant (Static => (Decreases => Source_Length));
 
-         Insert_Moved
-           (Target_Nodes,
-            Target_Elements,
-            Target_Free,
-            Target_First,
-            Target_Last,
-            Target_Length,
-            Before,
-            Source_Elements (Source_First),
-            Position);
+         declare
+            M_Before : constant Links_Array :=
+              Memory (Source_Nodes, Source_Free)
+            with Ghost => Static;
+         begin
+            Insert_Moved
+              (Target_Nodes,
+               Target_Free,
+               Target_First,
+               Target_Last,
+               Target_Length,
+               Before,
+               Source_Nodes (Source_First).Element,
+               Position);
+            pragma
+              Assert
+                (Static =>
+                   Logical_Equal
+                     (Memory (Source_Nodes, Source_Free), M_Before));
+         end;
          declare
             X : constant Count_Type := Source_First;
          begin
@@ -3899,16 +3910,26 @@ is
 
          --  Transfer the last payload, then drop the sole node in the source
 
-         Insert_Moved
-           (Target_Nodes,
-            Target_Elements,
-            Target_Free,
-            Target_First,
-            Target_Last,
-            Target_Length,
-            Before,
-            Source_Elements (Source_First),
-            Position);
+         declare
+            M_Before : constant Links_Array :=
+              Memory (Source_Nodes, Source_Free)
+            with Ghost => Static;
+         begin
+            Insert_Moved
+              (Target_Nodes,
+               Target_Free,
+               Target_First,
+               Target_Last,
+               Target_Length,
+               Before,
+               Source_Nodes (Source_First).Element,
+               Position);
+            pragma
+              Assert
+                (Static =>
+                   Logical_Equal
+                     (Memory (Source_Nodes, Source_Free), M_Before));
+         end;
          declare
             X : constant Count_Type := Source_First;
          begin
@@ -3931,34 +3952,39 @@ is
    end Splice;
 
    procedure Splice
-     (Target_Nodes    : in out Node_Array;
-      Target_Elements : in out Elements_Array;
-      Target_Free     : in out Count_Type'Base;
-      Target_First    : in out Count_Type;
-      Target_Last     : in out Count_Type;
-      Target_Length   : in out Count_Type;
-      Source_Nodes    : in out Node_Array;
-      Source_Elements : in out Elements_Array;
-      Source_Free     : in out Count_Type'Base;
-      Source_First    : in out Count_Type;
-      Source_Last     : in out Count_Type;
-      Source_Length   : in out Count_Type;
-      Before          : Count_Type;
-      Position        : in out Count_Type)
+     (Target_Nodes  : in out Node_Array;
+      Target_Free   : in out Count_Type'Base;
+      Target_First  : in out Count_Type;
+      Target_Last   : in out Count_Type;
+      Target_Length : in out Count_Type;
+      Source_Nodes  : in out Node_Array;
+      Source_Free   : in out Count_Type'Base;
+      Source_First  : in out Count_Type;
+      Source_Last   : in out Count_Type;
+      Source_Length : in out Count_Type;
+      Before        : Count_Type;
+      Position      : in out Count_Type)
    is
       Target_Position : Count_Type;
+
+      M_Before : constant Links_Array := Memory (Source_Nodes, Source_Free)
+      with Ghost => Static;
 
    begin
       Insert_Moved
         (Target_Nodes,
-         Target_Elements,
          Target_Free,
          Target_First,
          Target_Last,
          Target_Length,
          Before,
-         Source_Elements (Position),
+         Source_Nodes (Position).Element,
          Target_Position);
+
+      pragma
+        Assert
+          (Static =>
+             Logical_Equal (Memory (Source_Nodes, Source_Free), M_Before));
 
       --  Release the source node, then return the new target position.
 
@@ -4014,7 +4040,7 @@ is
                Memory_Index_Sets.Contains
                  (Active_Set (Nodes, Free, First), Before))
           and then Position /= Before
-          and then Nodes (Position).Next /= Before,
+          and then Nodes (Position).Links.Next /= Before,
         Post  => Count >= 2;
       --  A nontrivial relink has two distinct active nodes
 
@@ -4034,7 +4060,7 @@ is
          use Memory_Index_Sets;
          X : constant Positive_Count_Type := Position;
          Y : constant Positive_Count_Type :=
-           (if Before = 0 then Nodes (X).Next else Before);
+           (if Before = 0 then Nodes (X).Links.Next else Before);
       begin
          if Before = 0 then
             Lemma_Reachable_Is_Acyclic (First, X, Memory (Nodes, Free));
@@ -4049,7 +4075,7 @@ is
       end Lemma_Length_Ge_2;
 
    begin
-      if Position = Before or else Nodes (X).Next = Before then
+      if Position = Before or else Nodes (X).Links.Next = Before then
          return;
       end if;
 
@@ -4081,12 +4107,9 @@ is
    ----------
 
    procedure Swap
-     (Nodes    : Node_Array;
-      Elements : in out Elements_Array;
-      Free     : Count_Type'Base;
-      I, J     : Count_Type) is
+     (Nodes : in out Node_Array; Free : Count_Type'Base; I, J : Count_Type) is
    begin
-      Exchange (Elements, I, J);
+      Exchange (Nodes, I, J);
    end Swap;
 
    ----------------
@@ -4111,13 +4134,13 @@ is
 
       Lemma_Reachable_Closed_By_Next (First, Memory (Nodes, Free));
 
-      I_Next := Nodes (I).Next;
+      I_Next := Nodes (I).Links.Next;
 
       if I_Next = J then
          Splice (Nodes, Free, First, Last, Count, Before => I, Position => J);
 
       else
-         J_Next := Nodes (J).Next;
+         J_Next := Nodes (J).Links.Next;
 
          if J_Next = I then
             Splice
@@ -4156,7 +4179,7 @@ is
       Count : Count_Type)
    is
       X     : constant Count_Type := First;
-      M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+      M_Old : constant Links_Array := Memory (Nodes, Free)
       with Ghost => Static;
    begin
       --  The successor heads a shorter acyclic list that no longer contains X
@@ -4164,8 +4187,8 @@ is
       Lemma_Is_Acyclic_Def (X, M_Old);
       Lemma_Reachable_Def (X, M_Old);
 
-      First := Nodes (X).Next;
-      Nodes (First).Prev := 0;
+      First := Nodes (X).Links.Next;
+      Nodes (First).Links.Prev := 0;
 
       --  Only Prev changed, so the active and free Next chains are preserved
 
@@ -4191,9 +4214,9 @@ is
       Count : Count_Type;
       X     : Count_Type)
    is
-      P     : constant Count_Type := Nodes (X).Prev;
-      Q     : constant Count_Type := Nodes (X).Next;
-      M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+      P     : constant Count_Type := Nodes (X).Links.Prev;
+      Q     : constant Count_Type := Nodes (X).Links.Next;
+      M_Old : constant Links_Array := Memory (Nodes, Free)
       with Ghost => Static;
    begin
       --  X lies between active neighbours P and Q on the acyclic list
@@ -4214,8 +4237,8 @@ is
       Lemma_Reachable_Def (P, M_Old);
       Lemma_Reachable_Antisymmetric (X, P, M_Old);
 
-      Nodes (Q).Prev := P;
-      Nodes (P).Next := Q;
+      Nodes (Q).Links.Prev := P;
+      Nodes (P).Links.Next := Q;
 
       --  Redirecting P to Q removes exactly X from the active chain
 
@@ -4246,8 +4269,8 @@ is
       Count : Count_Type)
    is
       X     : constant Count_Type := Last;
-      Y     : constant Count_Type := Nodes (X).Prev;
-      M_Old : constant Nodes_Type_Base := Memory (Nodes, Free)
+      Y     : constant Count_Type := Nodes (X).Links.Prev;
+      M_Old : constant Links_Array := Memory (Nodes, Free)
       with Ghost => Static;
    begin
       --  At least two nodes remain before the cut, so X has a predecessor Y
@@ -4255,7 +4278,7 @@ is
       Lemma_Reachable_Def (First, M_Old);
 
       Last := Y;
-      Nodes (Y).Next := 0;
+      Nodes (Y).Links.Next := 0;
 
       Lemma_Reachable_After_Set (First, Y, 0, M_Old, Memory (Nodes, Free));
       Lemma_Is_Acyclic_After_Set (First, Y, 0, M_Old, Memory (Nodes, Free));

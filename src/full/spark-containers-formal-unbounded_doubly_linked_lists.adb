@@ -15,7 +15,6 @@ with SPARK_Mode => Off
 is
    use type Cells.Pointer;
    use type Node_Array_Access;
-   use type Elements_Array_Access;
 
    --  Calls to Ops pass array storage and scalar controls separately. If an
    --  element allocation raises Storage_Error, array updates can remain while
@@ -24,8 +23,6 @@ is
 
    procedure Free_Nodes is new
      Ada.Unchecked_Deallocation (Node_Array, Node_Array_Access);
-   procedure Free_Elements is new
-     Ada.Unchecked_Deallocation (Elements_Array, Elements_Array_Access);
 
    procedure Ensure_Capacity (Container : in out List; Size : Count_Type);
 
@@ -63,13 +60,11 @@ is
       return
         Ops.Equal
           (Left.Nodes.all,
-           Left.Elements.all,
            Left.Free,
            Left.First,
            Left.Last,
            Left.Length,
            Right.Nodes.all,
-           Right.Elements.all,
            Right.Free,
            Right.First,
            Right.Last,
@@ -83,10 +78,7 @@ is
    overriding
    procedure Adjust (Container : in out List) is
       Source_Nodes        : constant Node_Array_Access := Container.Nodes;
-      Source_Elements     : constant Elements_Array_Access :=
-        Container.Elements;
       New_Nodes           : Node_Array_Access;
-      New_Elements        : Elements_Array_Access;
       Free                : Count_Type'Base := -1;
       First, Last, Length : Count_Type;
    begin
@@ -95,30 +87,22 @@ is
       end if;
       if Container.Length = 0 then
          Container.Nodes := null;
-         Container.Elements := null;
          Container.Free := -1;
          return;
       end if;
-      --  The separate allocations have no cleanup on Storage_Error: failure
-      --  of the second can leak the first. This is accepted because recovery
-      --  from Storage_Error is not supported.
       New_Nodes := new Node_Array (1 .. Source_Nodes'Length);
-      New_Elements := new Elements_Array (1 .. Source_Elements'Length);
       Ops.Copy
         (New_Nodes.all,
-         New_Elements.all,
          Free,
          First,
          Last,
          Length,
          Source_Nodes.all,
-         Source_Elements.all,
          Container.Free,
          Container.First,
          Container.Last,
          Container.Length);
       Container.Nodes := New_Nodes;
-      Container.Elements := New_Elements;
       Container.Free := Free;
       Container.First := First;
       Container.Last := Last;
@@ -156,13 +140,11 @@ is
       Ensure_Capacity (Target, Source.Length);
       Ops.Assign
         (Target.Nodes.all,
-         Target.Elements.all,
          Target.Free,
          Target.First,
          Target.Last,
          Target.Length,
          Source.Nodes.all,
-         Source.Elements.all,
          Source.Free,
          Source.First,
          Source.Last,
@@ -180,7 +162,6 @@ is
       end if;
       Ops.Clear
         (Container.Nodes.all,
-         Container.Elements.all,
          Container.Free,
          Container.First,
          Container.Last,
@@ -201,7 +182,8 @@ is
          raise Program_Error
            with "Position cursor designates no element in Container";
       end if;
-      return Cells.Constant_Reference (Container.Elements (Position.Node));
+      return
+        Cells.Constant_Reference (Container.Nodes (Position.Node).Element);
    end Constant_Reference;
 
    --------------
@@ -224,16 +206,13 @@ is
          return Result;
       end if;
       Result.Nodes := new Node_Array (1 .. Source.Nodes'Length);
-      Result.Elements := new Elements_Array (1 .. Source.Elements'Length);
       Ops.Copy
         (Result.Nodes.all,
-         Result.Elements.all,
          Result.Free,
          Result.First,
          Result.Last,
          Result.Length,
          Source.Nodes.all,
-         Source.Elements.all,
          Source.Free,
          Source.First,
          Source.Last,
@@ -261,7 +240,6 @@ is
       end if;
       Ops.Delete
         (Container.Nodes.all,
-         Container.Elements.all,
          Container.Free,
          Container.First,
          Container.Last,
@@ -286,7 +264,6 @@ is
       end if;
       Ops.Delete_First
         (Container.Nodes.all,
-         Container.Elements.all,
          Container.Free,
          Container.First,
          Container.Last,
@@ -310,7 +287,6 @@ is
       end if;
       Ops.Delete_Last
         (Container.Nodes.all,
-         Container.Elements.all,
          Container.Free,
          Container.First,
          Container.Last,
@@ -331,7 +307,7 @@ is
          raise Program_Error
            with "Position cursor designates no element in Container";
       end if;
-      return Ops.Element (Container.Elements.all, Position.Node);
+      return Ops.Element (Container.Nodes.all, Position.Node);
    end Element;
 
    ----------------
@@ -351,8 +327,7 @@ is
          return;
       end if;
       if Container.Nodes = null or else Size > Container.Nodes'Length then
-         Indefinite_Ops.Resize
-           (Container.Nodes, Container.Elements, Container.Free, Size);
+         Indefinite_Ops.Resize (Container.Nodes, Container.Free, Size);
       end if;
    end Ensure_Capacity;
 
@@ -368,10 +343,9 @@ is
          return;
       end if;
       while X /= 0 loop
-         Cells.Reclaim (Container.Elements (X));
-         X := Container.Nodes (X).Next;
+         Cells.Reclaim (Container.Nodes (X).Element);
+         X := Container.Nodes (X).Links.Next;
       end loop;
-      Free_Elements (Container.Elements);
       Free_Nodes (Container.Nodes);
       Container.Free := 0;
       Container.First := 0;
@@ -398,7 +372,6 @@ is
         (Node =>
            Ops.Find
              (Container.Nodes.all,
-              Container.Elements.all,
               Container.Free,
               Container.First,
               Container.Last,
@@ -423,7 +396,7 @@ is
       if Container.First = 0 then
          raise Constraint_Error with "list is empty";
       end if;
-      return Ops.Element (Container.Elements.all, Container.First);
+      return Ops.Element (Container.Nodes.all, Container.First);
    end First_Element;
 
    ------------------
@@ -495,7 +468,6 @@ is
          return
            List_Model.Model
              (Container.Nodes.all,
-              Container.Elements.all,
               Container.Free,
               Container.First,
               Container.Last,
@@ -587,7 +559,6 @@ is
          return
            Sorting_Ops.Is_Sorted
              (Container.Nodes.all,
-              Container.Elements.all,
               Container.Free,
               Container.First,
               Container.Last,
@@ -609,13 +580,11 @@ is
          Ensure_Capacity (Target, Target.Length + Source.Length);
          Sorting_Ops.Merge
            (Target.Nodes.all,
-            Target.Elements.all,
             Target.Free,
             Target.First,
             Target.Last,
             Target.Length,
             Source.Nodes.all,
-            Source.Elements.all,
             Source.Free,
             Source.First,
             Source.Last,
@@ -633,7 +602,6 @@ is
          end if;
          Sorting_Ops.Sort
            (Container.Nodes.all,
-            Container.Elements.all,
             Container.Free,
             Container.First,
             Container.Last,
@@ -654,7 +622,7 @@ is
         and then Position.Node <= Container.Nodes'Last
         and then
           (Container.Free >= 0 or else Position.Node <= -(1 + Container.Free))
-        and then Container.Nodes (Position.Node).Prev /= -1;
+        and then Container.Nodes (Position.Node).Links.Prev /= -1;
    end Has_Element;
 
    ------------
@@ -679,7 +647,6 @@ is
       Ensure_Capacity (Container, Container.Length + Count);
       Ops.Insert
         (Container.Nodes.all,
-         Container.Elements.all,
          Container.Free,
          Container.First,
          Container.Last,
@@ -741,7 +708,7 @@ is
       if Container.Last = 0 then
          raise Constraint_Error with "list is empty";
       end if;
-      return Ops.Element (Container.Elements.all, Container.Last);
+      return Ops.Element (Container.Nodes.all, Container.Last);
    end Last_Element;
 
    ------------
@@ -765,24 +732,20 @@ is
          return;
       end if;
       if Target.Nodes = null or else Target.Nodes'Length < Source.Length then
-         --  Storage is replaced without rollback. An allocation failure can
-         --  leave Target with only part of its backing storage; recovery from
+         --  Storage is replaced without rollback. An allocation failure
+         --  leaves Target without backing storage; recovery from
          --  Storage_Error is not supported.
-         Free_Elements (Target.Elements);
          Free_Nodes (Target.Nodes);
          Target.Nodes := new Node_Array (1 .. Source.Length);
-         Target.Elements := new Elements_Array (1 .. Source.Length);
          Target.Free := -1;
       end if;
       Ops.Move
         (Target.Nodes.all,
-         Target.Elements.all,
          Target.Free,
          Target.First,
          Target.Last,
          Target.Length,
          Source.Nodes.all,
-         Source.Elements.all,
          Source.Free,
          Source.First,
          Source.Last,
@@ -806,7 +769,7 @@ is
          raise Program_Error
            with "Position cursor designates no element in Container";
       end if;
-      return (Node => Container.Nodes (Position.Node).Next);
+      return (Node => Container.Nodes (Position.Node).Links.Next);
    end Next;
 
    -------------
@@ -841,7 +804,7 @@ is
          raise Program_Error
            with "Position cursor designates no element in Container";
       end if;
-      return (Node => Container.Nodes (Position.Node).Prev);
+      return (Node => Container.Nodes (Position.Node).Links.Prev);
    end Previous;
 
    ---------------
@@ -858,7 +821,7 @@ is
          raise Program_Error
            with "Position cursor designates no element in Container";
       end if;
-      return Cells.Reference (Container.Elements (Position.Node));
+      return Cells.Reference (Container.Nodes (Position.Node).Element);
    end Reference;
 
    ---------------------
@@ -874,7 +837,7 @@ is
          raise Program_Error
            with "Position cursor designates no element in Container";
       end if;
-      Ops.Replace_Element (Container.Elements (Position.Node), New_Item);
+      Ops.Replace_Element (Container.Nodes (Position.Node).Element, New_Item);
    end Replace_Element;
 
    ----------------------
@@ -913,7 +876,6 @@ is
         (Node =>
            Ops.Reverse_Find
              (Container.Nodes.all,
-              Container.Elements.all,
               Container.Free,
               Container.First,
               Container.Last,
@@ -942,13 +904,11 @@ is
       Ensure_Capacity (Target, Target.Length + Source.Length);
       Ops.Splice
         (Target.Nodes.all,
-         Target.Elements.all,
          Target.Free,
          Target.First,
          Target.Last,
          Target.Length,
          Source.Nodes.all,
-         Source.Elements.all,
          Source.Free,
          Source.First,
          Source.Last,
@@ -978,13 +938,11 @@ is
       Ensure_Capacity (Target, Target.Length + 1);
       Ops.Splice
         (Target.Nodes.all,
-         Target.Elements.all,
          Target.Free,
          Target.First,
          Target.Last,
          Target.Length,
          Source.Nodes.all,
-         Source.Elements.all,
          Source.Free,
          Source.First,
          Source.Last,
@@ -1039,12 +997,7 @@ is
       if I.Node = J.Node then
          return;
       end if;
-      Ops.Swap
-        (Container.Nodes.all,
-         Container.Elements.all,
-         Container.Free,
-         I.Node,
-         J.Node);
+      Ops.Swap (Container.Nodes.all, Container.Free, I.Node, J.Node);
    end Swap;
 
    ----------------

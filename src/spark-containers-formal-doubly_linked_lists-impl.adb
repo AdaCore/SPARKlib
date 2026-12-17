@@ -11,6 +11,7 @@ with SPARK.Containers.Formal.Generic_List_Operations;
 package body SPARK.Containers.Formal.Doubly_Linked_Lists.Impl
 with SPARK_Mode => On
 is
+   pragma Unevaluated_Use_Of_Old (Allow);
 
    package Address_Comparisons is new
      SPARK.Containers.Formal.Impl.Address_Space.Address_Comparison (List);
@@ -53,42 +54,47 @@ is
      Post   => (Static => Is_Initialized (H) = Is_Initialized (H'Old)),
      Inline;
 
-   procedure Copy_Elements
-     (Target : in out Elements_Array;
-      Source : Elements_Array;
-      Nodes  : Node_Array;
-      Free   : Count_Type'Base)
+   procedure Copy_Nodes
+     (Target : in out Node_Array; Source : Node_Array; Free : Count_Type'Base)
    with
      Global => null,
      Pre    =>
        (Static =>
-          Storage.Valid_Links (Nodes, Free)
+          Storage.Valid_Links (Source, Free)
           and then Target'First = Source'First
-          and then Target'Last = Source'Last
-          and then Source'First = Nodes'First
-          and then Source'Last = Nodes'Last),
+          and then Target'Last = Source'Last),
      Post   =>
        (Static =>
-          (for all I in Target'Range =>
-             Is_Initialized (Target (I)) = Is_Initialized (Source (I)))),
+          Storage.Valid_Links (Target, Free)
+          and then
+            Storage.Structural_Model.Logical_Equal
+              (Storage.Memory (Target, Free), Storage.Memory (Source, Free))
+          and then
+            (for all I in Target'Range =>
+               Is_Initialized (Target (I).Element)
+               = Is_Initialized (Source (I).Element))),
      Inline;
 
-   procedure Exchange (Elements : in out Elements_Array; I, J : Count_Type)
+   procedure Exchange (Nodes : in out Node_Array; I, J : Count_Type)
    with
-     Global => null,
-     Pre    =>
+     Global   => null,
+     Modifies => (Nodes (I).Element, Nodes (J).Element),
+     Pre      =>
        (Static =>
-          I in Elements'Range
-          and then J in Elements'Range
+          I in Nodes'Range
+          and then J in Nodes'Range
           and then I /= J
-          and then Is_Initialized (Elements (I))
-          and then Is_Initialized (Elements (J))),
-     Post   =>
+          and then Is_Initialized (Nodes (I).Element)
+          and then Is_Initialized (Nodes (J).Element)),
+     Post     =>
        (Static =>
-          (for all K in Elements'Range =>
-             Is_Initialized (Elements (K))
-             = Is_Initialized (Elements'Old (K)))),
+          Is_Initialized (Nodes (I).Element)
+          and then Is_Initialized (Nodes (J).Element)),
      Inline;
+
+   function Ghost_Copy (Nodes : Node_Array) return Node_Array
+   is (Nodes)
+   with Ghost => Static;
 
    package Ops is new
      Generic_List_Operations
@@ -96,13 +102,14 @@ is
         "="             => "=",
         Holder_Type     => Relaxed_Element,
         Storage         => Storage,
+        Ghost_Copy      => Ghost_Copy,
         Is_Initialized  => Is_Initialized,
         Is_Reclaimed    => Is_Reclaimed,
         Constant_Access => Constant_Access,
         Fill            => Fill,
         Reclaim         => Reclaim,
         Move_Element    => Move_Element,
-        Copy_Elements   => Copy_Elements,
+        Copy_Nodes      => Copy_Nodes,
         Exchange        => Exchange);
 
    function To_Cursor (Index : Count_Type) return Cursor
@@ -137,13 +144,11 @@ is
       return
         Ops.Equal
           (Left.Nodes,
-           Left.Elements,
            Left.Free,
            Left.First,
            Left.Last,
            Left.Length,
            Right.Nodes,
-           Right.Elements,
            Right.Free,
            Right.First,
            Right.Last,
@@ -183,13 +188,11 @@ is
 
       Ops.Assign
         (Target.Nodes,
-         Target.Elements,
          Target.Free,
          Target.First,
          Target.Last,
          Target.Length,
          Source.Nodes,
-         Source.Elements,
          Source.Free,
          Source.First,
          Source.Last,
@@ -204,7 +207,6 @@ is
    begin
       Ops.Clear
         (Container.Nodes,
-         Container.Elements,
          Container.Free,
          Container.First,
          Container.Last,
@@ -226,7 +228,7 @@ is
            with "Position cursor designates no element in Container";
       end if;
 
-      return Container.Elements (Position.Node).V'Access;
+      return Container.Nodes (Position.Node).Element.V'Access;
    end Constant_Reference;
 
    --------------
@@ -256,13 +258,11 @@ is
 
       Ops.Copy
         (P.Nodes,
-         P.Elements,
          P.Free,
          P.First,
          P.Last,
          P.Length,
          Source.Nodes,
-         Source.Elements,
          Source.Free,
          Source.First,
          Source.Last,
@@ -271,18 +271,16 @@ is
       return P;
    end Copy;
 
-   -------------------
-   -- Copy_Elements --
-   -------------------
+   ----------------
+   -- Copy_Nodes --
+   ----------------
 
-   procedure Copy_Elements
-     (Target : in out Elements_Array;
-      Source : Elements_Array;
-      Nodes  : Node_Array;
-      Free   : Count_Type'Base) is
+   procedure Copy_Nodes
+     (Target : in out Node_Array; Source : Node_Array; Free : Count_Type'Base)
+   is
    begin
       Target := Source;
-   end Copy_Elements;
+   end Copy_Nodes;
 
    ------------
    -- Delete --
@@ -301,7 +299,6 @@ is
       Position := No_Element;
       Ops.Delete
         (Container.Nodes,
-         Container.Elements,
          Container.Free,
          Container.First,
          Container.Last,
@@ -321,7 +318,6 @@ is
 
       Ops.Delete
         (Container.Nodes,
-         Container.Elements,
          Container.Free,
          Container.First,
          Container.Last,
@@ -343,7 +339,6 @@ is
    begin
       Ops.Delete_First
         (Container.Nodes,
-         Container.Elements,
          Container.Free,
          Container.First,
          Container.Last,
@@ -364,7 +359,6 @@ is
    begin
       Ops.Delete_Last
         (Container.Nodes,
-         Container.Elements,
          Container.Free,
          Container.First,
          Container.Last,
@@ -386,7 +380,7 @@ is
            with "Position cursor designates no element in Container";
       end if;
 
-      return Ops.Element (Container.Elements, Position.Node);
+      return Ops.Element (Container.Nodes, Position.Node);
    end Element;
 
    ----------------
@@ -399,16 +393,15 @@ is
        Length   => 0,
        First    => 0,
        Last     => 0,
-       Nodes    => (1 .. Capacity => <>),
-       Elements => (1 .. Capacity => <>));
+       Nodes    => (1 .. Capacity => <>));
 
    --------------
    -- Exchange --
    --------------
 
-   procedure Exchange (Elements : in out Elements_Array; I, J : Count_Type) is
-      EI : Element_Type renames Elements (I).V;
-      EJ : Element_Type renames Elements (J).V;
+   procedure Exchange (Nodes : in out Node_Array; I, J : Count_Type) is
+      EI : Element_Type renames Nodes (I).Element.V;
+      EJ : Element_Type renames Nodes (J).Element.V;
 
       EI_Copy : constant Element_Type := EI;
 
@@ -443,7 +436,6 @@ is
         (Node =>
            Ops.Find
              (Container.Nodes,
-              Container.Elements,
               Container.Free,
               Container.First,
               Container.Last,
@@ -471,7 +463,7 @@ is
          raise Constraint_Error with "list is empty";
       else
          pragma Assert (Static => Container.Length > 0);
-         return Ops.Element (Container.Elements, F);
+         return Ops.Element (Container.Nodes, F);
       end if;
    end First_Element;
 
@@ -492,7 +484,6 @@ is
          return
            Sorting_Ops.Is_Sorted
              (Container.Nodes,
-              Container.Elements,
               Container.Free,
               Container.First,
               Container.Last,
@@ -534,13 +525,11 @@ is
 
          Sorting_Ops.Merge
            (Target.Nodes,
-            Target.Elements,
             Target.Free,
             Target.First,
             Target.Last,
             Target.Length,
             Source.Nodes,
-            Source.Elements,
             Source.Free,
             Source.First,
             Source.Last,
@@ -555,7 +544,6 @@ is
       begin
          Sorting_Ops.Sort
            (Container.Nodes,
-            Container.Elements,
             Container.Free,
             Container.First,
             Container.Last,
@@ -574,7 +562,7 @@ is
         Position.Node in 1 .. Container.Capacity
         and then
           (Container.Free >= 0 or else Position.Node <= -(1 + Container.Free))
-        and then Container.Nodes (Position.Node).Prev /= -1;
+        and then Container.Nodes (Position.Node).Links.Prev /= -1;
    end Has_Element;
 
    ------------
@@ -608,7 +596,6 @@ is
 
       Ops.Insert
         (Container.Nodes,
-         Container.Elements,
          Container.Free,
          Container.First,
          Container.Last,
@@ -673,7 +660,7 @@ is
       if L = 0 then
          raise Constraint_Error with "list is empty";
       else
-         return Ops.Element (Container.Elements, L);
+         return Ops.Element (Container.Nodes, L);
       end if;
    end Last_Element;
 
@@ -779,7 +766,6 @@ is
    function Model (Container : List) return M.Sequence
    is (Model_Ops.Model
          (Container.Nodes,
-          Container.Elements,
           Container.Free,
           Container.First,
           Container.Last,
@@ -802,13 +788,11 @@ is
 
       Ops.Move
         (Target.Nodes,
-         Target.Elements,
          Target.Free,
          Target.First,
          Target.Last,
          Target.Length,
          Source.Nodes,
-         Source.Elements,
          Source.Free,
          Source.First,
          Source.Last,
@@ -843,7 +827,7 @@ is
            with "Position cursor designates no element in Container";
       end if;
 
-      return (Node => Container.Nodes (Position.Node).Next);
+      return (Node => Container.Nodes (Position.Node).Links.Next);
    end Next;
 
    ---------------
@@ -896,7 +880,7 @@ is
            with "Position cursor designates no element in Container";
       end if;
 
-      return (Node => Container.Nodes (Position.Node).Prev);
+      return (Node => Container.Nodes (Position.Node).Links.Prev);
    end Previous;
 
    -------------
@@ -916,7 +900,7 @@ is
      (Container : aliased in out List; Position : Cursor)
       return not null access Element_Type
    is
-      M_Old : constant Nodes_Type_Base := Memory (Container)
+      M_Old : constant Links_Array := Memory (Container)
       with Ghost => Static;
 
    begin
@@ -935,7 +919,7 @@ is
 
       return
          R : constant not null access Element_Type :=
-           Container.Elements (Position.Node).V'Access
+           Container.Nodes (Position.Node).Element.V'Access
       do
          Lemma_Reachable_Preserved
            (Container.First, M_Old, Memory (At_End (Container)));
@@ -954,7 +938,7 @@ is
    procedure Replace_Element
      (Container : in out List; Position : Cursor; New_Item : Element_Type)
    is
-      M_Old : constant Nodes_Type_Base := Memory (Container)
+      M_Old : constant Links_Array := Memory (Container)
       with Ghost => Static;
 
    begin
@@ -965,7 +949,7 @@ is
            with "Position cursor designates no element in Container";
       end if;
 
-      Ops.Replace_Element (Container.Elements (Position.Node), New_Item);
+      Ops.Replace_Element (Container.Nodes (Position.Node).Element, New_Item);
 
       --  Only the element changed; every Next link is intact, so both the
       --  active list (from First) and the free chain (from Free, when
@@ -1008,7 +992,6 @@ is
         (Node =>
            Ops.Reverse_Find
              (Container.Nodes,
-              Container.Elements,
               Container.Free,
               Container.First,
               Container.Last,
@@ -1051,13 +1034,11 @@ is
 
       Ops.Splice
         (Target.Nodes,
-         Target.Elements,
          Target.Free,
          Target.First,
          Target.Last,
          Target.Length,
          Source.Nodes,
-         Source.Elements,
          Source.Free,
          Source.First,
          Source.Last,
@@ -1104,13 +1085,11 @@ is
 
       Ops.Splice
         (Target.Nodes,
-         Target.Elements,
          Target.Free,
          Target.First,
          Target.Last,
          Target.Length,
          Source.Nodes,
-         Source.Elements,
          Source.Free,
          Source.First,
          Source.Last,
@@ -1149,7 +1128,7 @@ is
    ----------
 
    procedure Swap (Container : in out List; I : Cursor; J : Cursor) is
-      M_Old : constant Nodes_Type_Base := Memory (Container)
+      M_Old : constant Links_Array := Memory (Container)
       with Ghost => Static;
 
    begin
@@ -1175,8 +1154,7 @@ is
          return;
       end if;
 
-      Ops.Swap
-        (Container.Nodes, Container.Elements, Container.Free, I.Node, J.Node);
+      Ops.Swap (Container.Nodes, Container.Free, I.Node, J.Node);
 
       --  Only two elements changed; every Next link is intact, so the active
       --  list (from First) and the free chain (from Free, when explicit) are

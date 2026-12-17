@@ -21,7 +21,7 @@ is
       -------------------------------
 
       procedure Lemma_Free_List_Preserved
-        (X : Count_Type'Base; M1, M2 : Nodes_Type_Base) is
+        (X : Count_Type'Base; M1, M2 : Links_Array) is
       begin
          if X >= 0 then
             Lemma_Reachable_Preserved (X, M1, M2);

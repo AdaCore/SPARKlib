@@ -1965,17 +1965,14 @@ private
    package Ops renames Indefinite_Ops.Ops;
 
    subtype Node_Array is Storage.Node_Array;
-   subtype Elements_Array is Storage.Elements_Array;
    subtype Node_Array_Access is Indefinite_Ops.Node_Array_Access;
-   subtype Elements_Array_Access is Indefinite_Ops.Elements_Array_Access;
 
    type List is new Controlled with record
-      Free     : Count_Type'Base := -1;
-      Length   : Count_Type := 0;
-      First    : Count_Type := 0;
-      Last     : Count_Type := 0;
-      Nodes    : Node_Array_Access := null;
-      Elements : Elements_Array_Access := null;
+      Free   : Count_Type'Base := -1;
+      Length : Count_Type := 0;
+      First  : Count_Type := 0;
+      Last   : Count_Type := 0;
+      Nodes  : Node_Array_Access := null;
    end record;
 
    overriding
